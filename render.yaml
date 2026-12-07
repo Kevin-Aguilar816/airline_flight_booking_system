@@ -1,3 +1,4 @@
+# Render "Blueprint": one click creates the web app + a PostgreSQL database.
 services:
   - type: web
     name: flight-in-flight-out
@@ -12,7 +13,7 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: ADMIN_PASSWORD
-        sync: false
+        sync: false        # you type this in the Render dashboard
 databases:
   - name: flight-db
     plan: free
