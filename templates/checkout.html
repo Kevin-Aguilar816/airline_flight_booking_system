@@ -18,13 +18,14 @@
     <div class="bg-white rounded-xl shadow-sm p-6 space-y-5">
       <h2 class="font-semibold">Passenger details &amp; baggage</h2>
       {% for l in locks %}
-        <div class="grid sm:grid-cols-[1fr_200px] gap-3 items-end pb-4 border-b last:border-b-0 last:pb-0">
+        <div class="grid sm:grid-cols-[1fr_200px] gap-3 items-start pb-4 border-b last:border-b-0 last:pb-0">
           <label class="block text-sm">Seat <b>{{ l.seat_no }}</b> · {{ l.price|peso }}
-            <input name="name_{{ l.seat_no }}" value="{{ l.passenger_name }}" required placeholder="Full name as on ID"
-                   class="mt-1 w-full border rounded-lg p-2.5">
+            <input name="name_{{ l.seat_no }}" data-seat="{{ l.seat_no }}" value="{{ l.passenger_name }}" required placeholder="First Name &amp; Last Name (as on ID)"
+                   class="pax-name mt-1 w-full border rounded-lg p-2.5">
+            <span class="name-hint hidden text-xs text-amber-700 mt-1 block">Tip: Please enter both First Name and Last Name as shown on your valid ID.</span>
           </label>
           <label class="block text-sm">Checked baggage
-            <select name="bag_{{ l.seat_no }}" class="mt-1 w-full border rounded-lg p-2.5 bag-select">
+            <select name="bag_{{ l.seat_no }}" data-seat="{{ l.seat_no }}" class="mt-1 w-full border rounded-lg p-2.5 bag-select">
               {% for kg, fee in baggage_options.items() %}
                 <option value="{{ kg }}" data-fee="{{ fee }}" {{ 'selected' if l.baggage_kg == kg }}>
                   {% if kg == 0 %}Carry-on only (Free){% else %}+{{ kg }} kg ({{ fee|peso }}){% endif %}
@@ -36,7 +37,7 @@
       {% endfor %}
     </div>
 
-    <!-- Special Assistance Selector (Free, saved to Digital Boarding Pass) -->
+    <!-- Special Assistance Selector -->
     <div class="bg-white rounded-xl shadow-sm p-6">
       <h2 class="font-semibold mb-1">♿ Special Assistance (Optional · Free)</h2>
       <p class="text-xs text-slate-500 mb-4">Let our airport staff know if any passenger needs extra help. Selected requests appear on your Digital Boarding Pass.</p>
@@ -81,10 +82,34 @@
       <div id="hold-timer-box" class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3 transition">
         Hold expires in <b data-expires="{{ expires|iso_utc }}">--:--</b>
       </div>
-      <button class="mt-4 w-full bg-sky-700 hover:bg-sky-800 text-white rounded-lg py-2.5 font-semibold">Generate payment links</button>
+      <button type="submit" class="mt-4 w-full bg-sky-700 hover:bg-sky-800 text-white rounded-lg py-2.5 font-semibold">Generate payment links</button>
     </div>
   </div>
 </form>
+
+<!-- Pre-Submit "Double-Check Your Details" Modal -->
+<div id="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-title"
+     class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+    <h2 id="review-title" class="text-lg font-bold text-slate-900">Double-Check Your Details</h2>
+    <p class="text-xs text-slate-500">Please confirm that passenger names match their valid government ID before continuing to payment.</p>
+    <ul id="review-list" class="divide-y text-sm bg-slate-50 rounded-xl px-4 py-2"></ul>
+    <div class="flex justify-between font-bold text-base pt-2 border-t">
+      <span>Estimated Total</span>
+      <span id="review-total"></span>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="document.getElementById('review-modal').classList.add('hidden')"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+        Go Back &amp; Edit
+      </button>
+      <button type="button" id="confirm-submit-btn"
+              class="px-5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold">
+        Looks Good, Continue →
+      </button>
+    </div>
+  </div>
+</div>
 
 <script>
   let warnedUrgent = false;
@@ -107,10 +132,48 @@
     document.querySelectorAll('.bag-select').forEach(sel => {
       sum += Number(sel.options[sel.selectedIndex].dataset.fee || 0);
     });
-    totalEl.textContent = '\u20b1' + sum.toLocaleString();
+    const cur = localStorage.getItem('appCurrency') || 'PHP';
+    totalEl.textContent = cur === 'USD'
+      ? '$' + Math.round(sum / 56).toLocaleString()
+      : '\u20b1' + sum.toLocaleString();
   };
   document.querySelectorAll('.bag-select').forEach(sel => sel.addEventListener('change', updateTotal));
+  window.addEventListener('currencyChanged', updateTotal);
   updateTotal();
+
+  // Smart Passenger Name Check (remind if only 1 word is typed)
+  document.querySelectorAll('.pax-name').forEach(input => {
+    const hint = input.parentElement.querySelector('.name-hint');
+    input.addEventListener('blur', () => {
+      const val = input.value.trim();
+      hint?.classList.toggle('hidden', !val || val.includes(' '));
+    });
+  });
+
+  // Pre-Submit Double-Check Modal
+  const form = document.getElementById('checkout-form');
+  let confirmed = false;
+  form.addEventListener('submit', (e) => {
+    if (confirmed) return;
+    e.preventDefault();
+    const list = document.getElementById('review-list');
+    list.innerHTML = '';
+    document.querySelectorAll('.pax-name').forEach(inp => {
+      const seat = inp.dataset.seat;
+      const bagSel = document.querySelector(`.bag-select[data-seat="${seat}"]`);
+      const bagText = bagSel ? bagSel.options[bagSel.selectedIndex].textContent.trim() : '';
+      const li = document.createElement('li');
+      li.className = 'py-2 flex justify-between gap-2';
+      li.innerHTML = `<span><b>Seat ${seat}:</b> ${inp.value.trim()}</span><span class="text-xs text-slate-500">${bagText}</span>`;
+      list.appendChild(li);
+    });
+    document.getElementById('review-total').textContent = totalEl.textContent;
+    document.getElementById('review-modal').classList.remove('hidden');
+  });
+  document.getElementById('confirm-submit-btn').addEventListener('click', () => {
+    confirmed = true;
+    form.submit();
+  });
 
   // Save special assistance selections for this booking ref
   const assistKey = 'assist_{{ b.ref }}';

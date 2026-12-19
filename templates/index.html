@@ -2,17 +2,38 @@
 {% block title %}Search flights{% endblock %}
 {% block content %}
 <section class="bg-gradient-to-br from-sky-900 via-sky-800 to-sky-700 text-white rounded-2xl p-6 md:p-8 shadow-lg">
-  <h1 class="text-3xl font-bold mb-1" data-en="Where would you like to fly?" data-fil="Saan mo gustong lumipad?">Where would you like to fly?</h1>
-  <p class="text-sky-100 mb-6 text-sm md:text-base"
-     data-en="Simple, step-by-step flight booking. Compare prices and pick your seats with no hidden fees."
-     data-fil="Madali at step-by-step na pag-book ng flight. Ikumpara ang presyo at pumili ng upuan nang walang hidden fees.">
-    Simple, step-by-step flight booking. Compare prices and pick your seats with no hidden fees.
-  </p>
+  <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+    <div>
+      <h1 class="text-3xl font-bold mb-1" data-en="Where would you like to fly?" data-fil="Saan mo gustong lumipad?">Where would you like to fly?</h1>
+      <p class="text-sky-100 text-sm md:text-base"
+         data-en="Simple, step-by-step flight booking. Compare prices and pick your seats with no hidden fees."
+         data-fil="Madali at step-by-step na pag-book ng flight. Ikumpara ang presyo at pumili ng upuan nang walang hidden fees.">
+        Simple, step-by-step flight booking. Compare prices and pick your seats with no hidden fees.
+      </p>
+    </div>
+    <button type="button" onclick="startTour()"
+            data-en="✨ Show Me How (15s Tour)" data-fil="✨ Paano Gamitin? (15s Tour)"
+            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold text-white transition whitespace-nowrap">
+      ✨ Show Me How (15s Tour)
+    </button>
+  </div>
+
+  <!-- Interactive Tour Banner -->
+  <div id="tour-banner" class="hidden mb-4 bg-amber-400 text-slate-900 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow">
+    <div class="text-sm font-semibold">
+      <span id="tour-step-badge" class="inline-block bg-slate-900 text-amber-300 text-xs font-bold px-2 py-0.5 rounded-md mr-2">Step 1/4</span>
+      <span id="tour-text"></span>
+    </div>
+    <div class="flex items-center gap-2 text-xs font-bold">
+      <button type="button" onclick="nextTourStep()" id="tour-next-btn" class="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg">Next →</button>
+      <button type="button" onclick="endTour()" class="px-2 py-1.5 rounded-lg hover:bg-amber-300">Close</button>
+    </div>
+  </div>
 
   <form id="search-form" action="/search" method="get" class="grid md:grid-cols-12 gap-3 items-end">
     <label class="md:col-span-4 text-xs font-medium text-sky-100">
       <span data-en="Leaving from" data-fil="Manggagaling sa">Leaving from</span>
-      <select id="origin-select" name="origin" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium">
+      <select id="origin-select" name="origin" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
         {% for a in airports %}<option value="{{ a.code }}" {{ 'selected' if a.code=='MNL' }}>{{ a.city }} ({{ a.code }})</option>{% endfor %}
       </select>
     </label>
@@ -26,14 +47,14 @@
 
     <label class="md:col-span-4 text-xs font-medium text-sky-100">
       <span data-en="Going to" data-fil="Papunta sa">Going to</span>
-      <select id="dest-select" name="dest" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium">
+      <select id="dest-select" name="dest" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
         {% for a in airports %}<option value="{{ a.code }}" {{ 'selected' if a.code=='CEB' }}>{{ a.city }} ({{ a.code }})</option>{% endfor %}
       </select>
     </label>
 
     <label class="md:col-span-3 text-xs font-medium text-sky-100">
       <span data-en="Travel date" data-fil="Petsa ng biyahe">Travel date</span>
-      <input id="day-input" type="date" name="day" value="{{ tomorrow }}" min="{{ tomorrow }}" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium">
+      <input id="day-input" type="date" name="day" value="{{ tomorrow }}" min="{{ tomorrow }}" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
     </label>
 
     <label class="md:col-span-4 text-xs font-medium text-sky-100">
@@ -46,7 +67,7 @@
     </label>
 
     <div class="md:col-span-8">
-      <button data-en="🔍 Search Available Flights →" data-fil="🔍 Maghanap ng Flight →"
+      <button id="search-btn" data-en="🔍 Search Available Flights →" data-fil="🔍 Maghanap ng Flight →"
               class="w-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold rounded-xl py-2.5 text-sm shadow transition">
         🔍 Search Available Flights →
       </button>
@@ -146,6 +167,44 @@
     const tmp = o.value;
     o.value = d.value;
     d.value = tmp;
+  }
+
+  // 15-Second Guided Walkthrough
+  const TOUR_STEPS = [
+    { id: 'origin-select', text: 'First, pick the airport where you are leaving from.' },
+    { id: 'dest-select', text: 'Next, pick your destination city.' },
+    { id: 'day-input', text: 'Choose the date you want to travel.' },
+    { id: 'search-btn', text: 'Click Search Available Flights to compare prices—no payment needed yet!' }
+  ];
+  let tourIdx = -1;
+
+  function clearTourHighlight() {
+    TOUR_STEPS.forEach(s => {
+      document.getElementById(s.id)?.classList.remove('ring-4', 'ring-amber-300', 'ring-offset-2', 'ring-offset-sky-800');
+    });
+  }
+  function showTourStep(idx) {
+    clearTourHighlight();
+    const step = TOUR_STEPS[idx];
+    const el = document.getElementById(step.id);
+    if (el) {
+      el.classList.add('ring-4', 'ring-amber-300', 'ring-offset-2', 'ring-offset-sky-800');
+      el.focus();
+    }
+    document.getElementById('tour-banner').classList.remove('hidden');
+    document.getElementById('tour-step-badge').textContent = `Step ${idx + 1}/${TOUR_STEPS.length}`;
+    document.getElementById('tour-text').textContent = step.text;
+    document.getElementById('tour-next-btn').textContent = idx === TOUR_STEPS.length - 1 ? 'Done ✓' : 'Next →';
+  }
+  function startTour() { tourIdx = 0; showTourStep(0); }
+  function nextTourStep() {
+    if (tourIdx < TOUR_STEPS.length - 1) { tourIdx++; showTourStep(tourIdx); }
+    else { endTour(); }
+  }
+  function endTour() {
+    clearTourHighlight();
+    document.getElementById('tour-banner').classList.add('hidden');
+    tourIdx = -1;
   }
 
   // Save search to localStorage when submitting

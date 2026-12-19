@@ -102,8 +102,13 @@
         </div>
       </div>
 
-      <!-- Language + Unified Accessibility Menu + Account -->
+      <!-- Currency + Language + Accessibility Menu + Account -->
       <div class="flex items-center gap-1.5 text-sm">
+        <button id="currency-btn" type="button" onclick="toggleCurrency()" aria-label="Switch currency between Philippine Peso and US Dollar" title="Switch currency (PHP / USD)"
+                class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
+          ₱ PHP
+        </button>
+
         <button id="lang-btn" type="button" onclick="toggleLang()" aria-label="Switch language between English and Filipino"
                 class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
           EN | FIL
@@ -339,6 +344,46 @@
       window.speechSynthesis.speak(utterance);
     }
 
+    // Currency Switcher (PHP <-> USD at ~56 PHP per USD)
+    const PHP_PER_USD = 56;
+    const origPriceMap = new WeakMap();
+
+    function applyCurrency() {
+      const cur = localStorage.getItem('appCurrency') || 'PHP';
+      const walker = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.parentElement || node.parentElement.closest('script, style, #live-total')) continue;
+        if (node.nodeValue.includes('₱') && !origPriceMap.has(node)) {
+          origPriceMap.set(node, node.nodeValue);
+        }
+        if (origPriceMap.has(node)) {
+          const orig = origPriceMap.get(node);
+          node.nodeValue = cur === 'USD'
+            ? orig.replace(/₱([\d,]+)/g, (_, num) => {
+                const php = Number(num.replace(/,/g, ''));
+                return '$' + Math.round(php / PHP_PER_USD).toLocaleString();
+              })
+            : orig;
+        }
+      }
+      const btn = document.getElementById('currency-btn');
+      if (btn) {
+        btn.textContent = cur === 'USD' ? '$ USD' : '₱ PHP';
+        btn.className = cur === 'USD'
+          ? 'px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-900 text-xs font-bold transition whitespace-nowrap'
+          : 'px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap';
+      }
+      window.dispatchEvent(new CustomEvent('currencyChanged', { detail: cur }));
+    }
+
+    function toggleCurrency() {
+      const next = (localStorage.getItem('appCurrency') || 'PHP') === 'PHP' ? 'USD' : 'PHP';
+      localStorage.setItem('appCurrency', next);
+      applyCurrency();
+      announce(next === 'USD' ? 'Prices switched to US Dollars.' : 'Prices switched to Philippine Pesos.');
+    }
+
     // Site-wide English -> Filipino dictionary
     const FIL_DICT = {
       "1. Select Seats": "1. Pumili ng Upuan",
@@ -447,7 +492,11 @@
 
     syncA11yStates();
     applyLang();
-    document.body.addEventListener('htmx:afterSwap', applyLang);
+    applyCurrency();
+    document.body.addEventListener('htmx:afterSwap', () => {
+      applyLang();
+      applyCurrency();
+    });
   </script>
 </body>
 </html>
