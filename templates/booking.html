@@ -4,7 +4,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 {% endblock %}
 {% block content %}
-<ol class="grid grid-cols-4 gap-2 mb-6 text-xs font-semibold">
+<ol class="no-print grid grid-cols-4 gap-2 mb-6 text-xs font-semibold">
   <li class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-3 py-2 text-center">✓ 1. Seats</li>
   <li class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-3 py-2 text-center">✓ 2. Details</li>
   <li class="{{ 'bg-emerald-50 text-emerald-700 border border-emerald-200' if b.status=='confirmed' else 'bg-sky-700 text-white' }} rounded-xl px-3 py-2 text-center">
@@ -18,16 +18,22 @@
 <div class="flex flex-wrap items-center gap-3 mb-6">
   <h1 class="text-2xl font-bold">Booking {{ b.ref }}</h1>
   <button type="button" onclick="copyText('{{ b.ref }}', this, 'Copy Ref')"
-          class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
+          class="no-print text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
     Copy Ref
   </button>
   <span class="px-3 py-1 rounded-full text-sm font-semibold
     {{ 'bg-emerald-100 text-emerald-800' if b.status=='confirmed' else 'bg-amber-100 text-amber-800' if b.status=='pending' else 'bg-rose-100 text-rose-800' }}">{{ b.status|upper }}</span>
   {% if b.status == 'confirmed' %}
-    <a href="/bookings/{{ b.ref }}/ticket.pdf" target="_blank"
-       class="ml-auto bg-sky-700 text-white rounded-xl px-4 py-2 text-sm font-semibold hover:bg-sky-800 shadow-sm transition">
-      📄 Download E-Ticket (PDF)
-    </a>
+    <div class="no-print ml-auto flex flex-wrap gap-2">
+      <button type="button" onclick="window.print()"
+              class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition">
+        🖨️ Print Boarding Pass
+      </button>
+      <a href="/bookings/{{ b.ref }}/ticket.pdf" target="_blank"
+         class="bg-sky-700 text-white rounded-xl px-4 py-2 text-sm font-semibold hover:bg-sky-800 shadow-sm transition">
+        📄 Download E-Ticket (PDF)
+      </a>
+    </div>
   {% endif %}
 </div>
 
@@ -39,6 +45,7 @@
       <div class="text-2xl font-extrabold">{{ b.flight.origin_airport.city }} ({{ b.flight.origin }}) → {{ b.flight.dest_airport.city }} ({{ b.flight.dest }})</div>
       <div class="text-sm text-sky-100">{{ b.flight.number }} · {{ b.flight.aircraft.model }} · {{ b.flight.depart|dt }} → {{ b.flight.arrive|tm }}</div>
       <div class="text-xs text-sky-200 pt-1">Show this QR code or reference <b>{{ b.ref }}</b> at the Gate Boarding Scanner.</div>
+      <div id="assist-badges" class="hidden pt-2 flex flex-wrap gap-1.5"></div>
     </div>
     <div class="bg-white p-3 rounded-xl shadow text-center">
       <div id="boarding-qr" class="mx-auto"></div>
@@ -86,11 +93,15 @@
       </div>
     {% endif %}
     <div class="flex justify-between font-bold mt-3 pt-3 border-t"><span>Total</span><span>{{ b.total_amount|peso }}</span></div>
-    {% if b.status == 'pending' and expires %}<div class="text-sm text-amber-700 mt-3">Seats held for <b data-expires="{{ expires|iso_utc }}">--:--</b></div>{% endif %}
+    {% if b.status == 'pending' and expires %}
+      <div id="hold-timer-box" class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3 transition">
+        Seats held for <b data-expires="{{ expires|iso_utc }}">--:--</b>
+      </div>
+    {% endif %}
     {% if b.status == 'expired' %}<p class="text-sm text-rose-700 mt-3">The hold expired before everyone paid. Any payments were refunded (sandbox).</p>{% endif %}
   </div>
 
-  <div class="bg-white rounded-xl shadow-sm p-5">
+  <div class="no-print bg-white rounded-xl shadow-sm p-5">
     <h2 class="font-semibold mb-3">Payments</h2>
     {% if not b.payments %}
       <p class="text-sm text-slate-500">No payment links yet. <a class="text-sky-700 underline" href="/bookings/{{ b.ref }}/checkout">Continue to checkout</a>.</p>
@@ -147,7 +158,7 @@
 {% endif %}
 
 {% if refund %}
-<div class="mt-6 bg-rose-50 border border-rose-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+<div class="no-print mt-6 bg-rose-50 border border-rose-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
   <div>
     <h2 class="font-semibold text-rose-900">Need to cancel this trip?</h2>
     <p class="text-sm text-rose-800 mt-1">
@@ -165,9 +176,18 @@
 
 {% if b.status == 'pending' and b.payments %}<div hx-get="/bookings/{{ b.ref }}" hx-trigger="every 5s" hx-select="main" hx-target="main" hx-swap="outerHTML"></div>{% endif %}
 <script>
+  let warnedUrgent = false;
   setInterval(() => document.querySelectorAll('[data-expires]').forEach(el => {
     const s = Math.max(0, Math.floor((new Date(el.dataset.expires) - Date.now()) / 1000));
     el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    const box = document.getElementById('hold-timer-box');
+    if (box && s > 0 && s <= 120) {
+      box.className = 'text-sm text-rose-900 bg-rose-100 border border-rose-300 rounded-lg px-3 py-2 mt-3 font-semibold';
+      if (!warnedUrgent) {
+        warnedUrgent = true;
+        if (typeof announce === 'function') announce('Warning: Less than 2 minutes left to complete payment.');
+      }
+    }
   }), 1000);
 
   function copyText(text, btn, defaultLabel) {
@@ -181,6 +201,19 @@
   const qrEl = document.getElementById('boarding-qr');
   if (qrEl && typeof QRCode !== 'undefined') {
     new QRCode(qrEl, { text: '{{ b.ref }}', width: 96, height: 96, colorDark: '#0f172a', colorLight: '#ffffff' });
+  }
+
+  // Render any Special Assistance badges chosen during checkout
+  const assistWrap = document.getElementById('assist-badges');
+  const savedAssist = JSON.parse(localStorage.getItem('assist_{{ b.ref }}') || '[]');
+  if (assistWrap && savedAssist.length) {
+    savedAssist.forEach(item => {
+      const span = document.createElement('span');
+      span.className = 'inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[11px] font-bold';
+      span.textContent = '♿ ' + item;
+      assistWrap.appendChild(span);
+    });
+    assistWrap.classList.remove('hidden');
   }
 </script>
 {% endblock %}

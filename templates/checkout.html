@@ -13,26 +13,48 @@
 
 {% if error %}<div class="mb-4 rounded-lg px-4 py-2 bg-rose-50 text-rose-800 border border-rose-200 text-sm">{{ error }}</div>{% endif %}
 
-<form method="post" class="grid md:grid-cols-[1fr_340px] gap-6">
-  <div class="bg-white rounded-xl shadow-sm p-6 space-y-5">
-    <h2 class="font-semibold">Passenger details &amp; baggage</h2>
-    {% for l in locks %}
-      <div class="grid sm:grid-cols-[1fr_200px] gap-3 items-end pb-4 border-b last:border-b-0 last:pb-0">
-        <label class="block text-sm">Seat <b>{{ l.seat_no }}</b> · {{ l.price|peso }}
-          <input name="name_{{ l.seat_no }}" value="{{ l.passenger_name }}" required placeholder="Full name as on ID"
-                 class="mt-1 w-full border rounded-lg p-2.5">
+<form id="checkout-form" method="post" class="grid md:grid-cols-[1fr_340px] gap-6">
+  <div class="space-y-6">
+    <div class="bg-white rounded-xl shadow-sm p-6 space-y-5">
+      <h2 class="font-semibold">Passenger details &amp; baggage</h2>
+      {% for l in locks %}
+        <div class="grid sm:grid-cols-[1fr_200px] gap-3 items-end pb-4 border-b last:border-b-0 last:pb-0">
+          <label class="block text-sm">Seat <b>{{ l.seat_no }}</b> · {{ l.price|peso }}
+            <input name="name_{{ l.seat_no }}" value="{{ l.passenger_name }}" required placeholder="Full name as on ID"
+                   class="mt-1 w-full border rounded-lg p-2.5">
+          </label>
+          <label class="block text-sm">Checked baggage
+            <select name="bag_{{ l.seat_no }}" class="mt-1 w-full border rounded-lg p-2.5 bag-select">
+              {% for kg, fee in baggage_options.items() %}
+                <option value="{{ kg }}" data-fee="{{ fee }}" {{ 'selected' if l.baggage_kg == kg }}>
+                  {% if kg == 0 %}Carry-on only (Free){% else %}+{{ kg }} kg ({{ fee|peso }}){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Special Assistance Selector (Free, saved to Digital Boarding Pass) -->
+    <div class="bg-white rounded-xl shadow-sm p-6">
+      <h2 class="font-semibold mb-1">♿ Special Assistance (Optional · Free)</h2>
+      <p class="text-xs text-slate-500 mb-4">Let our airport staff know if any passenger needs extra help. Selected requests appear on your Digital Boarding Pass.</p>
+      <div class="grid sm:grid-cols-3 gap-3 text-xs font-medium">
+        <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
+          <input type="checkbox" class="assist-cb rounded text-sky-700" value="Wheelchair Assistance">
+          <span>♿ Wheelchair Assistance</span>
         </label>
-        <label class="block text-sm">Checked baggage
-          <select name="bag_{{ l.seat_no }}" class="mt-1 w-full border rounded-lg p-2.5 bag-select">
-            {% for kg, fee in baggage_options.items() %}
-              <option value="{{ kg }}" data-fee="{{ fee }}" {{ 'selected' if l.baggage_kg == kg }}>
-                {% if kg == 0 %}Carry-on only (Free){% else %}+{{ kg }} kg ({{ fee|peso }}){% endif %}
-              </option>
-            {% endfor %}
-          </select>
+        <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
+          <input type="checkbox" class="assist-cb rounded text-sky-700" value="Priority Boarding (PWD/Senior)">
+          <span>🪪 Priority Boarding (PWD/Senior)</span>
+        </label>
+        <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
+          <input type="checkbox" class="assist-cb rounded text-sky-700" value="Visual / Hearing Assistance">
+          <span>👂 Visual / Hearing Support</span>
         </label>
       </div>
-    {% endfor %}
+    </div>
   </div>
 
   <div class="space-y-4">
@@ -56,16 +78,27 @@
         <span id="live-total" data-base="{{ total }}">{{ total|peso }}</span>
       </div>
       <div class="text-xs text-slate-400 mt-1">Promo discounts are applied when payment links are generated.</div>
-      <div class="text-sm text-amber-700 mt-2">Hold expires in <b data-expires="{{ expires|iso_utc }}">--:--</b></div>
+      <div id="hold-timer-box" class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3 transition">
+        Hold expires in <b data-expires="{{ expires|iso_utc }}">--:--</b>
+      </div>
       <button class="mt-4 w-full bg-sky-700 hover:bg-sky-800 text-white rounded-lg py-2.5 font-semibold">Generate payment links</button>
     </div>
   </div>
 </form>
 
 <script>
+  let warnedUrgent = false;
   setInterval(() => document.querySelectorAll('[data-expires]').forEach(el => {
     const s = Math.max(0, Math.floor((new Date(el.dataset.expires) - Date.now()) / 1000));
     el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    const box = document.getElementById('hold-timer-box');
+    if (box && s > 0 && s <= 120) {
+      box.className = 'text-sm text-rose-900 bg-rose-100 border border-rose-300 rounded-lg px-3 py-2 mt-3 font-semibold';
+      if (!warnedUrgent) {
+        warnedUrgent = true;
+        if (typeof announce === 'function') announce('Warning: Less than 2 minutes left on your seat hold.');
+      }
+    }
   }), 1000);
 
   const totalEl = document.getElementById('live-total');
@@ -78,5 +111,16 @@
   };
   document.querySelectorAll('.bag-select').forEach(sel => sel.addEventListener('change', updateTotal));
   updateTotal();
+
+  // Save special assistance selections for this booking ref
+  const assistKey = 'assist_{{ b.ref }}';
+  const savedAssist = JSON.parse(localStorage.getItem(assistKey) || '[]');
+  document.querySelectorAll('.assist-cb').forEach(cb => {
+    if (savedAssist.includes(cb.value)) cb.checked = true;
+    cb.addEventListener('change', () => {
+      const selected = [...document.querySelectorAll('.assist-cb:checked')].map(x => x.value);
+      localStorage.setItem(assistKey, JSON.stringify(selected));
+    });
+  });
 </script>
 {% endblock %}

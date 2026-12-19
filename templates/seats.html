@@ -67,11 +67,19 @@
 </section>
 
 <script>
-  // live countdown for the user's held seats
+  let warnedUrgent = false;
   setInterval(() => {
     document.querySelectorAll('[data-expires]').forEach(el => {
       const left = Math.max(0, Math.floor((new Date(el.dataset.expires) - Date.now()) / 1000));
       el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+      const box = el.closest('div');
+      if (box && left > 0 && left <= 120) {
+        box.className = 'text-xs bg-rose-100 text-rose-900 border border-rose-300 rounded-lg px-3 py-2 mt-3 font-semibold';
+        if (!warnedUrgent) {
+          warnedUrgent = true;
+          if (typeof announce === 'function') announce('Warning: Less than 2 minutes left on your seat hold.');
+        }
+      }
     });
   }, 1000);
 </script>
