@@ -33,11 +33,11 @@
 
         <!-- Desktop links -->
         <div class="hidden md:flex items-center gap-1 text-sm">
-          <a href="/" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path in ['/', '/search'] else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Search</a>
-          <a href="/find" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/find' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Find Flight</a>
+          <a href="/" data-en="Search" data-fil="Maghanap" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path in ['/', '/search'] else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Search</a>
+          <a href="/find" data-en="Find Flight" data-fil="Hanapin ang Flight" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/find' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Find Flight</a>
           {% if user %}
-            <a href="/bookings" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/bookings') else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Bookings</a>
-            <a href="/requests" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/requests' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Requests</a>
+            <a href="/bookings" data-en="My Bookings" data-fil="Mga Booking Ko" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/bookings') else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Bookings</a>
+            <a href="/requests" data-en="My Requests" data-fil="Mga Request Ko" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/requests' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Requests</a>
           {% endif %}
           {% if user and user.is_admin %}
             <div class="relative group">
@@ -58,8 +58,13 @@
         </div>
       </div>
 
-      <!-- Easy Mode + Account + Mobile button -->
-      <div class="flex items-center gap-2.5 text-sm">
+      <!-- Language + Easy Mode + Account + Mobile button -->
+      <div class="flex items-center gap-2 text-sm">
+        <button id="lang-btn" type="button" onclick="toggleLang()" title="Switch between English and Tagalog"
+                class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
+          EN | FIL
+        </button>
+
         <button id="easy-mode-btn" type="button" onclick="toggleEasyMode()" title="Make text and buttons bigger"
                 class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
           A+ Easy Mode
@@ -70,10 +75,10 @@
             <span class="w-2 h-2 rounded-full {{ 'bg-amber-400' if user.is_admin else 'bg-emerald-400' }}"></span>
             {{ user.name }}
           </span>
-          <a class="px-3 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-medium" href="/logout">Log out</a>
+          <a class="px-3 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-medium" href="/logout" data-en="Log out" data-fil="Mag-logout">Log out</a>
         {% else %}
-          <a class="px-3 py-1.5 rounded-lg text-sky-100 hover:bg-sky-800 font-medium" href="/login">Log in</a>
-          <a class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold" href="/register">Register</a>
+          <a class="px-3 py-1.5 rounded-lg text-sky-100 hover:bg-sky-800 font-medium" href="/login" data-en="Log in" data-fil="Mag-login">Log in</a>
+          <a class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold" href="/register" data-en="Register" data-fil="Mag-register">Register</a>
         {% endif %}
         <button type="button" onclick="document.getElementById('mobile-nav').classList.toggle('hidden')"
                 class="md:hidden p-2 rounded-lg hover:bg-sky-800" aria-label="Toggle menu">☰</button>
@@ -82,11 +87,11 @@
 
     <!-- Mobile dropdown -->
     <div id="mobile-nav" class="hidden md:hidden bg-sky-950 border-t border-sky-800 px-4 py-3 space-y-1 text-sm">
-      <a href="/" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Search Flights</a>
-      <a href="/find" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Find by Flight No.</a>
+      <a href="/" data-en="Search Flights" data-fil="Maghanap ng Flight" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Search Flights</a>
+      <a href="/find" data-en="Find by Flight No." data-fil="Hanapin gamit ang Flight No." class="block px-3 py-2 rounded-lg hover:bg-sky-800">Find by Flight No.</a>
       {% if user %}
-        <a href="/bookings" class="block px-3 py-2 rounded-lg hover:bg-sky-800">My Bookings</a>
-        <a href="/requests" class="block px-3 py-2 rounded-lg hover:bg-sky-800">My Requests</a>
+        <a href="/bookings" data-en="My Bookings" data-fil="Mga Booking Ko" class="block px-3 py-2 rounded-lg hover:bg-sky-800">My Bookings</a>
+        <a href="/requests" data-en="My Requests" data-fil="Mga Request Ko" class="block px-3 py-2 rounded-lg hover:bg-sky-800">My Requests</a>
       {% endif %}
       {% if user and user.is_admin %}
         <div class="pt-2 mt-2 border-t border-sky-800 text-xs uppercase text-sky-400 px-3">Admin</div>
@@ -120,7 +125,7 @@
   <button type="button" onclick="document.getElementById('help-modal').classList.remove('hidden')"
           class="fixed bottom-5 right-5 z-40 bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm px-4 py-3 rounded-full shadow-lg flex items-center gap-2 transition">
     <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-900 font-black text-xs">?</span>
-    <span>Need Help?</span>
+    <span data-en="Need Help?" data-fil="Kailangan ng Tulong?">Need Help?</span>
   </button>
 
   <!-- Beginner Help Modal -->
@@ -128,29 +133,44 @@
        onclick="if (event.target === this) this.classList.add('hidden')">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 class="text-lg font-bold text-slate-900">Quick Booking Guide</h2>
+        <h2 class="text-lg font-bold text-slate-900" data-en="Quick Booking Guide" data-fil="Gabay sa Pag-book ng Flight">Quick Booking Guide</h2>
         <button type="button" onclick="document.getElementById('help-modal').classList.add('hidden')"
                 class="text-slate-400 hover:text-slate-700 text-2xl leading-none px-1">&times;</button>
       </div>
 
       <div class="space-y-3 text-sm text-slate-600">
-        <div class="bg-sky-50 border border-sky-100 rounded-xl p-3.5 text-sky-950">
-          <b>Don't worry about making a mistake:</b> You will never be charged until you finish the payment page. You can always go back or cancel.
+        <div class="bg-sky-50 border border-sky-100 rounded-xl p-3.5 text-sky-950"
+             data-en="Don't worry about making a mistake: You will never be charged until you finish the payment page. You can always go back or cancel."
+             data-fil="Huwag matakot magkamali: Hindi ka mababawasan ng bayad hangga't hindi mo tinatapos ang payment page. Pwede kang bumalik anumang oras.">
+          Don't worry about making a mistake: You will never be charged until you finish the payment page. You can always go back or cancel.
         </div>
 
         <div>
-          <h3 class="font-bold text-slate-800 mb-1">Common Flight Terms</h3>
+          <h3 class="font-bold text-slate-800 mb-1" data-en="Common Flight Terms" data-fil="Mga Karaniwang Salita sa Flight">Common Flight Terms</h3>
           <ul class="space-y-2 text-xs leading-relaxed">
-            <li><b>Direct Flight:</b> One plane straight to your destination—easiest for first-time flyers.</li>
-            <li><b>1-Stop / Layover:</b> You land at a middle airport and transfer to a second plane. We show a <b>Low / Medium / High</b> safety badge so you know if you have enough transfer time.</li>
-            <li><b>10-Minute Seat Hold:</b> Once you tap a seat, it is locked just for you for 10 minutes while you type your name and pay.</li>
-            <li><b>Carry-on vs. Checked Baggage:</b> A small cabin bag is always free. Only add +15kg / +20kg / +30kg if you are bringing a large suitcase.</li>
+            <li data-en="Direct Flight: One plane straight to your destination—easiest for first-time flyers."
+                data-fil="Direct Flight: Isang eroplano lang diretso sa pupuntahan mo—pinakamadali para sa first-time flyers.">
+              Direct Flight: One plane straight to your destination—easiest for first-time flyers.
+            </li>
+            <li data-en="1-Stop / Layover: You land at a middle airport and transfer to a second plane. Look at the Low / Medium / High badge to see if transfer time is safe."
+                data-fil="1-Stop / Layover: Bababa ka muna sa ibang airport bago lumipat sa pangalawang eroplano. Tingnan ang Low / Medium / High badge para sigurado ang oras mo.">
+              1-Stop / Layover: You land at a middle airport and transfer to a second plane. Look at the Low / Medium / High badge to see if transfer time is safe.
+            </li>
+            <li data-en="10-Minute Seat Hold: Once you tap a seat, it is locked just for you for 10 minutes while you type your name and pay."
+                data-fil="10-Minute Seat Hold: Pagka-click mo ng upuan, naka-reserve ito para sa iyo ng 10 minuto habang nagta-type ka ng pangalan at nagbabayad.">
+              10-Minute Seat Hold: Once you tap a seat, it is locked just for you for 10 minutes while you type your name and pay.
+            </li>
+            <li data-en="Carry-on vs. Checked Baggage: A small cabin bag is always free. Only add +15kg / +20kg / +30kg if you are bringing a large suitcase."
+                data-fil="Carry-on vs. Checked Baggage: Libre ang maliit na bag na bitbit sa loob ng eroplano. Magdagdag lang ng +15kg / +20kg / +30kg kung may malaking maleta ka.">
+              Carry-on vs. Checked Baggage: A small cabin bag is always free. Only add +15kg / +20kg / +30kg if you are bringing a large suitcase.
+            </li>
           </ul>
         </div>
       </div>
 
       <div class="pt-2 flex justify-end">
         <button type="button" onclick="document.getElementById('help-modal').classList.add('hidden')"
+                data-en="Got it, thanks!" data-fil="Sige, salamat!"
                 class="bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold px-5 py-2 rounded-xl">
           Got it, thanks!
         </button>
@@ -173,7 +193,128 @@
       localStorage.setItem('easyMode', active ? '1' : '0');
       syncEasyModeBtn();
     }
+
+    // Site-wide English -> Filipino dictionary for pages without data-fil attributes
+    const FIL_DICT = {
+      // Progress stepper
+      "1. Select Seats": "1. Pumili ng Upuan",
+      "✓ 1. Seats Held": "✓ 1. Naka-hold ang Upuan",
+      "✓ 1. Seats": "✓ 1. Upuan",
+      "2. Passengers & Bags": "2. Pasahero at Bagahe",
+      "✓ 2. Details": "✓ 2. Detalye",
+      "3. Payment": "3. Bayad",
+      "✓ 3. Payment": "✓ 3. Bayad",
+      "4. E-Ticket": "4. E-Ticket",
+      "✓ 4. E-Ticket": "✓ 4. E-Ticket",
+      // Seat selection
+      "Pick seats together:": "Pumili ng magkatabing upuan:",
+      "Auto-Pick Seats": "Auto-Pick ng Upuan",
+      "Your Selected Seats": "Mga Pinili Mong Upuan",
+      "Continue to Passenger Details →": "Magpatuloy sa Detalye ng Pasahero →",
+      "Available": "Bakante",
+      "On Hold": "Naka-hold",
+      "Booked": "Nakuha na",
+      "Your Seat": "Upuan Mo",
+      "Held": "Naka-hold",
+      "Taken": "May Nakaupo",
+      "Extra Legroom": "Malawak na Espasyo",
+      "Ask the booking desk (priority queue)": "Mag-request sa Booking Desk (Priority Queue)",
+      "Send request": "Ipadala ang Request",
+      "Waitlist (first in, first out)": "Waitlist (Unahan sa Pila)",
+      "Join waitlist": "Sumali sa Waitlist",
+      // Results
+      "← Previous Day": "← Nakaraang Araw",
+      "Next Day →": "Susunod na Araw →",
+      "Cheapest": "Pinakamura",
+      "Fastest": "Pinakamabilis",
+      "Safest": "Pinakaligtas",
+      "Fewest stops": "Pinakakaunting Stop",
+      "Buy Now": "Bumili Ngayon",
+      "Wait to Book": "Maghintay Muna",
+      // Checkout
+      "Passenger details & baggage": "Detalye ng Pasahero at Bagahe",
+      "Checked baggage": "Checked Baggage",
+      "Split payment & promo": "Hati-hating Bayad at Promo",
+      "Number of payers": "Bilang ng magbabayad",
+      "Generate payment links": "Gumawa ng Payment Links",
+      "Subtotal": "Kabuuang Halaga",
+      // Booking details
+      "Passengers": "Mga Pasahero",
+      "Payments": "Mga Bayad",
+      "Total": "Kabuuan",
+      "Pay Now →": "Magbayad Ngayon →",
+      "Copy Link": "Kopyahin ang Link",
+      "Copy Message": "Kopyahin ang Mensahe",
+      "Copy Ref": "Kopyahin ang Ref",
+      "📄 Download E-Ticket (PDF)": "📄 I-download ang E-Ticket (PDF)",
+      "Need to cancel this trip?": "Kailangan bang i-cancel ang biyaheng ito?",
+      "Cancel Booking & Request Refund": "I-cancel ang Booking at Mag-refund",
+      "✈️ What to Do on Your Travel Day": "✈️ Mga Dapat Gawin sa Araw ng Biyahe",
+      "1. Arrive Early": "1. Dumating nang Maaga",
+      "2. Bring a Valid ID": "2. Magdala ng Valid ID",
+      "3. Show Your E-Ticket": "3. Ipakita ang E-Ticket",
+      // My Bookings & Find Flight
+      "My Bookings": "Mga Booking Ko",
+      "+ Book a new flight": "+ Mag-book ng Bagong Flight",
+      "All": "Lahat",
+      "Confirmed": "Kumpirmado",
+      "Pending": "Naghihintay",
+      "Cancelled": "Kanselado",
+      "Complete Payment →": "Tapusin ang Bayad →",
+      "Find a Flight": "Hanapin ang Flight",
+      "Select Seats →": "Pumili ng Upuan →",
+      // Login
+      "Welcome back": "Maligayang pagbabalik",
+      "Create your account": "Gumawa ng account",
+      "Quick Demo Sign-In": "Mabilisang Demo Login",
+      "Traveler Demo": "Demo Pasahero",
+      "Admin Demo": "Demo Admin"
+    };
+
+    const origTextMap = new WeakMap();
+
+    function applyLang() {
+      const lang = localStorage.getItem('appLang') || 'en';
+
+      // 1. Elements with explicit data-en / data-fil
+      document.querySelectorAll('[data-en][data-fil]').forEach(el => {
+        el.textContent = lang === 'fil' ? el.dataset.fil : el.dataset.en;
+      });
+
+      // 2. Auto-translate matching text nodes across the rest of the page
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.parentElement || node.parentElement.closest('script, style, [data-en][data-fil]')) continue;
+        if (!origTextMap.has(node)) {
+          origTextMap.set(node, node.nodeValue);
+        }
+        const orig = origTextMap.get(node);
+        const trimmed = orig.trim();
+        if (FIL_DICT[trimmed]) {
+          node.nodeValue = lang === 'fil' ? orig.replace(trimmed, FIL_DICT[trimmed]) : orig;
+        }
+      }
+
+      const btn = document.getElementById('lang-btn');
+      if (btn) {
+        btn.textContent = lang === 'fil' ? 'FIL ✓' : 'EN | FIL';
+        btn.className = lang === 'fil'
+          ? 'px-2.5 py-1.5 rounded-lg bg-emerald-400 text-slate-900 text-xs font-bold transition whitespace-nowrap'
+          : 'px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap';
+      }
+    }
+
+    function toggleLang() {
+      const next = (localStorage.getItem('appLang') || 'en') === 'en' ? 'fil' : 'en';
+      localStorage.setItem('appLang', next);
+      applyLang();
+    }
+
     syncEasyModeBtn();
+    applyLang();
+    // Re-apply Filipino automatically whenever HTMX refreshes the seat map or booking status
+    document.body.addEventListener('htmx:afterSwap', applyLang);
   </script>
 </body>
 </html>

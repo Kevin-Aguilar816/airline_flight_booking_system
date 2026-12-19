@@ -14,9 +14,18 @@
 
 <div class="flex flex-wrap items-center gap-3 mb-6">
   <h1 class="text-2xl font-bold">Booking {{ b.ref }}</h1>
+  <button type="button" onclick="copyText('{{ b.ref }}', this, 'Copy Ref')"
+          class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
+    Copy Ref
+  </button>
   <span class="px-3 py-1 rounded-full text-sm font-semibold
     {{ 'bg-emerald-100 text-emerald-800' if b.status=='confirmed' else 'bg-amber-100 text-amber-800' if b.status=='pending' else 'bg-rose-100 text-rose-800' }}">{{ b.status|upper }}</span>
-  {% if b.status == 'confirmed' %}<a href="/bookings/{{ b.ref }}/ticket.pdf" target="_blank" class="ml-auto bg-sky-700 text-white rounded-lg px-4 py-2 text-sm font-semibold hover:bg-sky-800">Download e-ticket (PDF)</a>{% endif %}
+  {% if b.status == 'confirmed' %}
+    <a href="/bookings/{{ b.ref }}/ticket.pdf" target="_blank"
+       class="ml-auto bg-sky-700 text-white rounded-xl px-4 py-2 text-sm font-semibold hover:bg-sky-800 shadow-sm transition">
+      📄 Download E-Ticket (PDF)
+    </a>
+  {% endif %}
 </div>
 
 <div class="bg-white rounded-xl shadow-sm p-5 mb-6">
@@ -69,25 +78,54 @@
     {% endif %}
     <ul class="space-y-3 text-sm">
       {% for p in b.payments %}
-        <li class="border rounded-lg p-3">
-          <div class="flex justify-between"><b>{{ p.label }}</b><span>{{ p.amount|peso }}</span></div>
+        <li class="border rounded-xl p-3.5">
+          <div class="flex justify-between mb-1"><b>{{ p.label }}</b><span class="font-semibold">{{ p.amount|peso }}</span></div>
           {% if p.status == 'paid' %}
-            <div class="text-emerald-700">Paid by {{ p.payer_name }} ({{ p.method }}{{ ' ••••' ~ p.last4 if p.method=='card' }})</div>
+            <div class="text-emerald-700 text-xs">✓ Paid by {{ p.payer_name }} ({{ p.method }}{{ ' ••••' ~ p.last4 if p.method=='card' }})</div>
           {% elif p.status == 'refunded' %}
-            <div class="text-rose-700">Refunded</div>
+            <div class="text-rose-700 text-xs">Refunded</div>
           {% else %}
-            <div class="text-amber-700 mb-1">Awaiting payment</div>
-            <div class="flex gap-2">
-              <input readonly value="{{ base }}/pay/{{ p.token }}" class="flex-1 border rounded px-2 py-1 text-xs bg-slate-50" onclick="this.select()">
-              <a class="bg-sky-700 text-white rounded px-3 py-1 text-xs" href="/pay/{{ p.token }}">Pay</a>
+            <div class="text-amber-700 text-xs mb-2">Awaiting payment</div>
+            <div class="flex flex-wrap gap-2">
+              <a class="bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-1.5 text-xs font-semibold transition" href="/pay/{{ p.token }}">Pay Now →</a>
+              <button type="button"
+                      onclick="copyText('{{ base }}/pay/{{ p.token }}', this, 'Copy Link')"
+                      class="border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+                Copy Link
+              </button>
+              <button type="button"
+                      onclick="copyText('Hi! Here is your payment link for our {{ b.flight.origin_airport.city }} to {{ b.flight.dest_airport.city }} flight (Ref: {{ b.ref }}). Amount: {{ p.amount|peso }}. Please pay before the seat hold expires: {{ base }}/pay/{{ p.token }}', this, 'Copy Message')"
+                      class="border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+                Copy Message
+              </button>
             </div>
           {% endif %}
         </li>
       {% endfor %}
     </ul>
-    {% if b.status == 'pending' and b.payments %}<p class="text-xs text-slate-400 mt-3">Send each link to a group member. The page refreshes automatically.</p>{% endif %}
+    {% if b.status == 'pending' and b.payments %}<p class="text-xs text-slate-400 mt-3">Share the link or ready-made message in Messenger/Viber. This page updates automatically.</p>{% endif %}
   </div>
 </div>
+
+{% if b.status == 'confirmed' %}
+<div class="mt-6 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5">
+  <h2 class="font-bold text-emerald-950 text-base mb-2">✈️ What to Do on Your Travel Day</h2>
+  <ul class="grid md:grid-cols-3 gap-4 text-xs text-emerald-900 mt-3">
+    <li class="bg-white/80 rounded-xl p-3.5 border border-emerald-100">
+      <div class="font-bold mb-1">1. Arrive Early</div>
+      Be at the airport at least <b>2 hours</b> before domestic flights or <b>3 hours</b> before international flights.
+    </li>
+    <li class="bg-white/80 rounded-xl p-3.5 border border-emerald-100">
+      <div class="font-bold mb-1">2. Bring a Valid ID</div>
+      Present 1 government-issued ID that matches the passenger name on your booking.
+    </li>
+    <li class="bg-white/80 rounded-xl p-3.5 border border-emerald-100">
+      <div class="font-bold mb-1">3. Show Your E-Ticket</div>
+      Show your downloaded PDF or booking reference <b>{{ b.ref }}</b> at the check-in counter and boarding gate.
+    </li>
+  </ul>
+</div>
+{% endif %}
 
 {% if refund %}
 <div class="mt-6 bg-rose-50 border border-rose-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
@@ -112,5 +150,12 @@
     const s = Math.max(0, Math.floor((new Date(el.dataset.expires) - Date.now()) / 1000));
     el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   }), 1000);
+
+  function copyText(text, btn, defaultLabel) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.textContent = defaultLabel; }, 2000);
+    });
+  }
 </script>
 {% endblock %}
