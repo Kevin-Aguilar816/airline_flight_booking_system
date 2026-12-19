@@ -9,25 +9,93 @@
   {% block head %}{% endblock %}
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-  <header class="bg-sky-900 text-white">
-    <nav class="max-w-6xl mx-auto px-4 h-14 flex items-center gap-6">
-      <a href="/" class="text-xl font-bold tracking-tight">Flight In, Flight Out</a>
-      <a href="/" class="text-sky-100 hover:text-white text-sm">Search flights</a>
-      <a href="/find" class="text-sky-100 hover:text-white text-sm">Find by flight no.</a>
-      {% if user %}<a href="/bookings" class="text-sky-100 hover:text-white text-sm">My bookings</a>
-      <a href="/requests" class="text-sky-100 hover:text-white text-sm">My requests</a>{% endif %}
-      {% if user and user.is_admin %}<a href="/desk" class="text-sky-100 hover:text-white text-sm">Booking desk</a>{% endif %}
-      {% if user and user.is_admin %}<a href="/admin" class="text-sky-100 hover:text-white text-sm">Admin dashboard</a>{% endif %}
-      <a href="/docs" class="text-sky-100 hover:text-white text-sm">API docs</a>
-      <span class="ml-auto text-sm">
-        {% if user %}{{ user.name }} · <a class="underline" href="/logout">Log out</a>
-        {% else %}<a class="underline" href="/login">Log in</a> · <a class="underline" href="/register">Register</a>{% endif %}
-      </span>
+  {% set path = request.url.path %}
+  <header class="bg-sky-900 text-white sticky top-0 z-40 shadow-sm">
+    <nav class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <a href="/" class="text-lg font-bold tracking-tight flex items-center gap-2 whitespace-nowrap">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-400 text-slate-900 font-black text-sm">FI</span>
+          <span>Flight In, Flight Out</span>
+        </a>
+
+        <!-- Desktop links -->
+        <div class="hidden md:flex items-center gap-1 text-sm">
+          <a href="/" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path in ['/', '/search'] else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Search</a>
+          <a href="/find" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/find' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Find Flight</a>
+          {% if user %}
+            <a href="/bookings" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/bookings') else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Bookings</a>
+            <a href="/requests" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/requests' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Requests</a>
+          {% endif %}
+          {% if user and user.is_admin %}
+            <div class="relative group">
+              <button type="button" class="px-3 py-1.5 rounded-lg transition flex items-center gap-1 {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/desk') or path == '/admin' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">
+                <span>Admin</span>
+                <span class="text-xs opacity-75">▾</span>
+              </button>
+              <div class="hidden group-hover:block absolute left-0 top-full pt-1 w-48 z-50">
+                <div class="bg-white text-slate-800 rounded-xl shadow-lg border border-slate-100 py-1.5 text-sm">
+                  <a href="/desk" class="block px-4 py-2 hover:bg-slate-50 {{ 'font-semibold text-sky-700' if path == '/desk' }}">Booking Desk</a>
+                  <a href="/desk/scan" class="block px-4 py-2 hover:bg-slate-50 {{ 'font-semibold text-sky-700' if path == '/desk/scan' }}">Gate Boarding Scanner</a>
+                  <a href="/admin" class="block px-4 py-2 hover:bg-slate-50 {{ 'font-semibold text-sky-700' if path == '/admin' }}">Analytics Dashboard</a>
+                </div>
+              </div>
+            </div>
+          {% endif %}
+          <a href="/docs" class="px-3 py-1.5 rounded-lg text-sky-200 hover:bg-sky-800/60 hover:text-white transition">API</a>
+        </div>
+      </div>
+
+      <!-- Account + mobile button -->
+      <div class="flex items-center gap-3 text-sm">
+        {% if user %}
+          <span class="hidden sm:inline-flex items-center gap-1.5 bg-sky-800/70 px-3 py-1 rounded-full text-xs text-sky-100">
+            <span class="w-2 h-2 rounded-full {{ 'bg-amber-400' if user.is_admin else 'bg-emerald-400' }}"></span>
+            {{ user.name }}
+          </span>
+          <a class="px-3 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-medium" href="/logout">Log out</a>
+        {% else %}
+          <a class="px-3 py-1.5 rounded-lg text-sky-100 hover:bg-sky-800 font-medium" href="/login">Log in</a>
+          <a class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold" href="/register">Register</a>
+        {% endif %}
+        <button type="button" onclick="document.getElementById('mobile-nav').classList.toggle('hidden')"
+                class="md:hidden p-2 rounded-lg hover:bg-sky-800" aria-label="Toggle menu">☰</button>
+      </div>
     </nav>
+
+    <!-- Mobile dropdown -->
+    <div id="mobile-nav" class="hidden md:hidden bg-sky-950 border-t border-sky-800 px-4 py-3 space-y-1 text-sm">
+      <a href="/" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Search Flights</a>
+      <a href="/find" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Find by Flight No.</a>
+      {% if user %}
+        <a href="/bookings" class="block px-3 py-2 rounded-lg hover:bg-sky-800">My Bookings</a>
+        <a href="/requests" class="block px-3 py-2 rounded-lg hover:bg-sky-800">My Requests</a>
+      {% endif %}
+      {% if user and user.is_admin %}
+        <div class="pt-2 mt-2 border-t border-sky-800 text-xs uppercase text-sky-400 px-3">Admin</div>
+        <a href="/desk" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Booking Desk</a>
+        <a href="/desk/scan" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Gate Boarding Scanner</a>
+        <a href="/admin" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Analytics Dashboard</a>
+      {% endif %}
+    </div>
   </header>
+
   <main class="max-w-6xl mx-auto w-full px-4 py-8 flex-1">
-    {% if flash %}<div class="mb-5 rounded-lg px-4 py-3 text-sm {{ 'bg-emerald-50 text-emerald-800 border border-emerald-200' if flash.ok else 'bg-rose-50 text-rose-800 border border-rose-200' }}">{{ flash.text }}</div>{% endif %}
-    {% block content %}{% endblock %}</main>
-  <footer class="text-center text-xs text-slate-400 py-6">Flight In, Flight Out capstone demo · sandbox payments only — no real charges</footer>
+    {% if flash %}
+      <div id="flash-bar" class="mb-6 rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3 shadow-sm
+           {{ 'bg-emerald-50 text-emerald-900 border border-emerald-200' if flash.ok else 'bg-rose-50 text-rose-900 border border-rose-200' }}">
+        <div class="flex items-center gap-2">
+          <span class="font-bold">{{ '✓' if flash.ok else '!' }}</span>
+          <span>{{ flash.text }}</span>
+        </div>
+        <button type="button" onclick="document.getElementById('flash-bar').remove()"
+                class="text-lg leading-none opacity-60 hover:opacity-100 px-1" aria-label="Dismiss">&times;</button>
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-6 border-t border-slate-200/70">
+    Flight In, Flight Out capstone demo · sandbox payments only — no real charges
+  </footer>
 </body>
 </html>

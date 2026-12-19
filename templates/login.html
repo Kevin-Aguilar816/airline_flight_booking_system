@@ -1,19 +1,62 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Create account' if mode=='register' else 'Log in' }}{% endblock %}
 {% block content %}
-<div class="max-w-sm mx-auto bg-white rounded-xl shadow p-8">
-  <h1 class="text-xl font-bold mb-4">{{ 'Create your account' if mode=='register' else 'Log in' }}</h1>
-  {% if error %}<div class="mb-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 p-3 text-sm">{{ error }}</div>{% endif %}
-  <form method="post" action="/{{ mode }}" class="space-y-3 text-sm">
+<div class="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
+  <h1 class="text-2xl font-bold mb-1">{{ 'Create your account' if mode=='register' else 'Welcome back' }}</h1>
+  <p class="text-sm text-slate-500 mb-6">{{ 'Sign up to book flights and manage trips.' if mode=='register' else 'Log in to manage your bookings and seat holds.' }}</p>
+
+  {% if error %}
+    <div class="mb-4 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 p-3 text-sm">{{ error }}</div>
+  {% endif %}
+
+  <form id="auth-form" method="post" action="/{{ mode }}" class="space-y-4 text-sm">
     <input type="hidden" name="next" value="{{ next }}">
-    {% if mode == 'register' %}<label class="block">Full name<input name="name" required class="mt-1 w-full border rounded-lg p-2.5"></label>{% endif %}
-    <label class="block">Email<input name="email" type="email" required class="mt-1 w-full border rounded-lg p-2.5"></label>
-    <label class="block">Password<input name="password" type="password" required class="mt-1 w-full border rounded-lg p-2.5"></label>
-    <button class="w-full bg-sky-700 hover:bg-sky-800 text-white rounded-lg py-2.5 font-semibold">{{ 'Register' if mode=='register' else 'Log in' }}</button>
+    {% if mode == 'register' %}
+      <label class="block font-medium">Full name
+        <input name="name" required placeholder="Juan Dela Cruz" class="mt-1 w-full border rounded-xl p-2.5">
+      </label>
+    {% endif %}
+    <label class="block font-medium">Email
+      <input id="email-input" name="email" type="email" required placeholder="you@example.com" class="mt-1 w-full border rounded-xl p-2.5">
+    </label>
+    <label class="block font-medium">Password
+      <input id="pw-input" name="password" type="password" required placeholder="••••••••" class="mt-1 w-full border rounded-xl p-2.5">
+    </label>
+    <button class="w-full bg-sky-700 hover:bg-sky-800 text-white rounded-xl py-2.5 font-semibold transition">
+      {{ 'Create Account' if mode=='register' else 'Log in' }}
+    </button>
   </form>
-  <p class="text-xs text-slate-500 mt-4">
-    {% if mode == 'register' %}Have an account? <a class="underline" href="/login">Log in</a>
-    {% else %}New here? <a class="underline" href="/register">Create an account</a><br>Demo: demo@skybook.test / demo123{% endif %}
+
+  {% if mode != 'register' %}
+    <div class="mt-6 pt-5 border-t border-slate-100">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">Quick Demo Sign-In</p>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <button type="button" onclick="demoLogin('demo@skybook.test', 'demo123')"
+                class="border border-slate-200 hover:bg-slate-50 rounded-xl py-2 px-3 font-semibold text-slate-700 transition">
+          Traveler Demo
+        </button>
+        <button type="button" onclick="demoLogin('admin@skybook.test', 'admin123')"
+                class="border border-amber-300 bg-amber-50/60 hover:bg-amber-100/70 rounded-xl py-2 px-3 font-semibold text-amber-900 transition">
+          Admin Demo
+        </button>
+      </div>
+    </div>
+  {% endif %}
+
+  <p class="text-xs text-slate-500 mt-6 text-center">
+    {% if mode == 'register' %}
+      Already have an account? <a class="text-sky-700 font-semibold hover:underline" href="/login">Log in</a>
+    {% else %}
+      New here? <a class="text-sky-700 font-semibold hover:underline" href="/register">Create an account</a>
+    {% endif %}
   </p>
 </div>
+
+<script>
+  function demoLogin(email, pw) {
+    document.getElementById('email-input').value = email;
+    document.getElementById('pw-input').value = pw;
+    document.getElementById('auth-form').submit();
+  }
+</script>
 {% endblock %}

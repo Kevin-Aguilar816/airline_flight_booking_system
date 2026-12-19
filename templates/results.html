@@ -1,67 +1,109 @@
 {% extends "base.html" %}
 {% block title %}{{ o.code }} → {{ d.code }}{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+<div class="mb-4">
+  <a href="/" class="inline-flex items-center gap-1 text-sm text-sky-700 hover:underline font-medium">← Modify search</a>
+</div>
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
   <div>
-    <h1 class="text-2xl font-bold">{{ o.city }} → {{ d.city }}</h1>
-    <p class="text-slate-500 text-sm">{{ day|day }} · {{ its|length }} itinerar{{ 'y' if its|length==1 else 'ies' }} found (up to {{ max_stops }} stop{{ '' if max_stops==1 else 's' }})
-      · sorted with our own QuickSort ({{ sort_comparisons }} comparisons)</p>
+    <h1 class="text-2xl font-bold">{{ o.city }} ({{ o.code }}) → {{ d.city }} ({{ d.code }})</h1>
+    <p class="text-slate-500 text-sm mt-0.5">
+      {{ day|day }} · {{ its|length }} itinerar{{ 'y' if its|length==1 else 'ies' }} (up to {{ max_stops }} stop{{ '' if max_stops==1 else 's' }})
+      · QuickSort: {{ sort_comparisons }} comparisons
+    </p>
   </div>
-  <div class="flex gap-2 text-sm">
-    {% for key,label in [('price','Cheapest first'),('duration','Fastest first'),('risk','Safest first'),('stops','Fewest stops')] %}
+  <div class="flex flex-wrap gap-2 text-sm">
+    {% for key,label in [('price','Cheapest'),('duration','Fastest'),('risk','Safest'),('stops','Fewest stops')] %}
       <a href="/search?{{ query }}&max_stops={{ max_stops }}&sort={{ key }}"
-         class="px-3 py-1.5 rounded-full border {{ 'bg-sky-700 text-white border-sky-700' if sort==key else 'bg-white hover:bg-slate-100' }}">{{ label }}</a>
+         class="px-3.5 py-1.5 rounded-full border font-medium transition {{ 'bg-sky-700 text-white border-sky-700 shadow-sm' if sort==key else 'bg-white text-slate-700 hover:bg-slate-100' }}">{{ label }}</a>
     {% endfor %}
   </div>
 </div>
 
 {% if not its %}
-  <div class="bg-white rounded-xl p-8 text-center shadow-sm">No upcoming flights match. Try another date or allow more stops.</div>
+  <div class="bg-white rounded-2xl p-10 text-center shadow-sm border border-slate-100">
+    <p class="text-slate-700 font-semibold mb-2">No upcoming flights match this search.</p>
+    <p class="text-sm text-slate-500 mb-4">Try another date or allow more stops.</p>
+    <a href="/" class="inline-block bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold px-5 py-2 rounded-lg">Back to search</a>
+  </div>
 {% endif %}
 
 <div class="space-y-4">
 {% for it in its %}
-  <article class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 grid md:grid-cols-[1fr_auto] gap-4">
+  <article class="bg-white rounded-2xl shadow-sm hover:shadow-md transition border border-slate-200/80 p-5 grid md:grid-cols-[1fr_200px] gap-5">
     <div>
-      <div class="flex flex-wrap gap-2 mb-3">
-        {% for t, algo in it.methods %}<span title="found by {{ algo }}" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">{{ t }} <span class="font-normal opacity-70">({{ algo }})</span></span>{% endfor %}
-        <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100">{{ 'Direct' if it.stops==0 else it.stops ~ ' stop' ~ ('s' if it.stops>1 else '') }}</span>
-        <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100">{{ it.minutes|hm }} total</span>
-        {% if it.seats_left <= 8 %}<span class="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Only ~{{ it.seats_left }} seats left</span>{% endif %}
+      <div class="flex flex-wrap gap-2 mb-4">
+        {% for t, algo in it.methods %}
+          <span title="Found by {{ algo }}" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+            {{ t }} <span class="font-normal opacity-75">({{ algo }})</span>
+          </span>
+        {% endfor %}
+        <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+          {{ 'Direct' if it.stops==0 else it.stops ~ ' stop' ~ ('s' if it.stops>1 else '') }}
+        </span>
+        <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ it.minutes|hm }} total</span>
+        {% if it.seats_left <= 8 %}
+          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">Only ~{{ it.seats_left }} seats left</span>
+        {% endif %}
       </div>
+
+      <div class="space-y-2">
       {% for leg in it.legs %}
-        <div class="flex items-center gap-4 py-1">
-          <div class="w-24 text-xs text-slate-500">{{ leg.number }}<br>{{ leg.aircraft.model }}</div>
-          <div class="text-lg font-semibold">{{ leg.depart|tm }} <span class="text-xs font-normal text-slate-500">{{ leg.origin }}</span></div>
-          <div class="text-slate-400 text-xs">——— {{ leg.minutes|hm }} ———▶</div>
-          <div class="text-lg font-semibold">{{ leg.arrive|tm }} <span class="text-xs font-normal text-slate-500">{{ leg.dest }}</span></div>
-          <a href="/flights/{{ leg.id }}" class="ml-auto text-sm text-sky-700 hover:underline whitespace-nowrap">Select seats →</a>
+        <div class="flex flex-wrap items-center gap-4 py-2 px-3 rounded-xl bg-slate-50/80">
+          <div class="w-24 text-xs">
+            <div class="font-bold text-slate-800">{{ leg.number }}</div>
+            <div class="text-slate-500">{{ leg.aircraft.model }}</div>
+          </div>
+          <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+            <div>
+              <div class="text-lg font-bold leading-tight">{{ leg.depart|tm }}</div>
+              <div class="text-xs text-slate-500 font-medium">{{ leg.origin }}</div>
+            </div>
+            <div class="flex-1 text-center px-2">
+              <div class="text-[11px] text-slate-400">{{ leg.minutes|hm }}</div>
+              <div class="border-t border-dashed border-slate-300 my-0.5"></div>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-bold leading-tight">{{ leg.arrive|tm }}</div>
+              <div class="text-xs text-slate-500 font-medium">{{ leg.dest }}</div>
+            </div>
+          </div>
+          <a href="/flights/{{ leg.id }}" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg whitespace-nowrap transition">
+            Select seats →
+          </a>
         </div>
+
         {% if not loop.last %}
           {% set lv = it.layovers[loop.index0] %}
-          <div class="ml-24 my-1 flex flex-wrap items-center gap-2 text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-1.5" title="Risk points — {% for k,v in lv.factors.items() %}{{ k }}: {{ v }}{{ ', ' if not loop.last }}{% endfor %}">
-            {{ lv.minutes|hm }} layover in {{ lv.airport }} · {{ lv.weather }} · ~{{ lv.expected_delay }} min typical inbound delay
+          <div class="ml-4 pl-4 border-l-2 border-slate-200 py-1 flex flex-wrap items-center gap-2 text-xs text-slate-600"
+               title="Risk points — {% for k,v in lv.factors.items() %}{{ k }}: {{ v }}{{ ', ' if not loop.last }}{% endfor %}">
+            <span><b>{{ lv.minutes|hm }}</b> layover in <b>{{ lv.airport }}</b> · {{ lv.weather }} · ~{{ lv.expected_delay }}m typical delay</span>
             <span class="font-semibold px-2 py-0.5 rounded-full
               {{ 'bg-emerald-100 text-emerald-800' if lv.level=='Low' else 'bg-amber-100 text-amber-800' if lv.level=='Medium' else 'bg-rose-100 text-rose-800' }}">
-              Missed-connection risk: {{ lv.level }} ({{ lv.score }})</span>
+              Risk: {{ lv.level }} ({{ lv.score }})
+            </span>
           </div>
         {% endif %}
       {% endfor %}
+      </div>
     </div>
-    <div class="text-right flex flex-col justify-between min-w-[170px]">
+
+    <div class="md:border-l md:border-slate-100 md:pl-5 flex flex-row md:flex-col justify-between items-center md:items-end text-right">
       <div>
-        <div class="text-2xl font-bold">{{ it.price|peso }}</div>
+        <div class="text-2xl font-extrabold text-slate-900">{{ it.price|peso }}</div>
         <div class="text-xs text-slate-500">economy, per person</div>
       </div>
-      <div class="mt-3 text-sm rounded-lg px-3 py-2 {{ 'bg-emerald-50 text-emerald-800' if it.advice.advice=='Buy Now' else 'bg-amber-50 text-amber-800' }}">
-        <b>{{ 'Buy now' if it.advice.advice=='Buy Now' else 'Wait' }}</b><br>
-        <span class="text-xs">{{ it.advice.confidence }}% confidence</span>
+      <div class="mt-0 md:mt-4 text-xs rounded-xl px-3 py-2 w-auto md:w-full text-center {{ 'bg-emerald-50 text-emerald-800 border border-emerald-200/70' if it.advice.advice=='Buy Now' else 'bg-amber-50 text-amber-800 border border-amber-200/70' }}">
+        <div class="font-bold">{{ 'Buy Now' if it.advice.advice=='Buy Now' else 'Wait to Book' }}</div>
+        <div class="opacity-80">{{ it.advice.confidence }}% confidence</div>
       </div>
     </div>
   </article>
 {% endfor %}
 </div>
+
 {% if its and its|selectattr('stops','gt',0)|list %}
-<p class="text-xs text-slate-500 mt-4">Connecting itineraries are booked leg by leg — choose seats on each flight. Layover risk uses simulated weather/delay data.</p>
+  <p class="text-xs text-slate-500 mt-4">Connecting itineraries are booked leg by leg — select seats on each flight. Layover risk uses simulated weather and delay data.</p>
 {% endif %}
 {% endblock %}
