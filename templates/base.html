@@ -7,12 +7,21 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
   <style>
-    /* Easy Mode: larger text, bigger tap targets, higher contrast */
+    /* High-visibility keyboard focus ring for motor & low-vision users */
+    :focus-visible {
+      outline: 3px solid #f59e0b !important;
+      outline-offset: 2px !important;
+    }
+    /* Easy Mode: larger text, bigger tap targets, higher contrast, wider spacing */
     html.easy-mode { font-size: 118%; }
-    html.easy-mode body { background-color: #ffffff; color: #0f172a; }
+    html.easy-mode body { background-color: #ffffff; color: #0f172a; line-height: 1.65; letter-spacing: 0.01em; }
     html.easy-mode button,
     html.easy-mode input,
     html.easy-mode select { min-height: 46px; }
+    /* Respect reduced-motion preference */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    }
   </style>
   <script>
     if (localStorage.getItem('easyMode') === '1') {
@@ -22,30 +31,36 @@
   {% block head %}{% endblock %}
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <!-- Skip to main content link for keyboard & screen-reader users -->
+  <a href="#main-content"
+     class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-amber-400 focus:text-slate-900 focus:font-bold focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg">
+    Skip to main content
+  </a>
+
   {% set path = request.url.path %}
   <header class="bg-sky-900 text-white sticky top-0 z-40 shadow-sm">
-    <nav class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+    <nav aria-label="Main navigation" class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-5">
         <a href="/" class="text-lg font-bold tracking-tight flex items-center gap-2 whitespace-nowrap">
-          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-400 text-slate-900 font-black text-sm">FI</span>
+          <span aria-hidden="true" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-400 text-slate-900 font-black text-sm">FI</span>
           <span>Flight In, Flight Out</span>
         </a>
 
         <!-- Desktop links -->
         <div class="hidden md:flex items-center gap-1 text-sm">
-          <a href="/" data-en="Search" data-fil="Maghanap" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path in ['/', '/search'] else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Search</a>
-          <a href="/find" data-en="Find Flight" data-fil="Hanapin ang Flight" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/find' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Find Flight</a>
+          <a href="/" data-en="Search" data-fil="Maghanap" {{ 'aria-current="page"'|safe if path in ['/', '/search'] }} class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path in ['/', '/search'] else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Search</a>
+          <a href="/find" data-en="Find Flight" data-fil="Hanapin ang Flight" {{ 'aria-current="page"'|safe if path == '/find' }} class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/find' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Find Flight</a>
           {% if user %}
-            <a href="/bookings" data-en="My Bookings" data-fil="Mga Booking Ko" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/bookings') else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Bookings</a>
-            <a href="/requests" data-en="My Requests" data-fil="Mga Request Ko" class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/requests' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Requests</a>
+            <a href="/bookings" data-en="My Bookings" data-fil="Mga Booking Ko" {{ 'aria-current="page"'|safe if path.startswith('/bookings') }} class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/bookings') else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Bookings</a>
+            <a href="/requests" data-en="My Requests" data-fil="Mga Request Ko" {{ 'aria-current="page"'|safe if path == '/requests' }} class="px-3 py-1.5 rounded-lg transition {{ 'bg-sky-800 text-white font-semibold' if path == '/requests' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Requests</a>
           {% endif %}
           {% if user and user.is_admin %}
             <div class="relative group">
-              <button type="button" class="px-3 py-1.5 rounded-lg transition flex items-center gap-1 {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/desk') or path == '/admin' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">
+              <button type="button" aria-haspopup="true" class="px-3 py-1.5 rounded-lg transition flex items-center gap-1 {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/desk') or path == '/admin' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">
                 <span>Admin</span>
-                <span class="text-xs opacity-75">▾</span>
+                <span aria-hidden="true" class="text-xs opacity-75">▾</span>
               </button>
-              <div class="hidden group-hover:block absolute left-0 top-full pt-1 w-48 z-50">
+              <div class="hidden group-hover:block group-focus-within:block absolute left-0 top-full pt-1 w-48 z-50">
                 <div class="bg-white text-slate-800 rounded-xl shadow-lg border border-slate-100 py-1.5 text-sm">
                   <a href="/desk" class="block px-4 py-2 hover:bg-slate-50 {{ 'font-semibold text-sky-700' if path == '/desk' }}">Booking Desk</a>
                   <a href="/desk/scan" class="block px-4 py-2 hover:bg-slate-50 {{ 'font-semibold text-sky-700' if path == '/desk/scan' }}">Gate Boarding Scanner</a>
@@ -60,24 +75,24 @@
 
       <!-- Accessibility + Account + Mobile button -->
       <div class="flex items-center gap-1.5 text-sm">
-        <button id="read-btn" type="button" onclick="toggleReadAloud()" title="Read this page out loud"
+        <button id="read-btn" type="button" onclick="toggleReadAloud()" aria-label="Read this page out loud" title="Read this page out loud"
                 class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
           🔊 Read
         </button>
 
-        <button id="lang-btn" type="button" onclick="toggleLang()" title="Switch between English and Tagalog"
+        <button id="lang-btn" type="button" onclick="toggleLang()" aria-label="Switch language between English and Filipino" title="Switch between English and Tagalog"
                 class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
           EN | FIL
         </button>
 
-        <button id="easy-mode-btn" type="button" onclick="toggleEasyMode()" title="Make text and buttons bigger"
+        <button id="easy-mode-btn" type="button" onclick="toggleEasyMode()" aria-pressed="false" title="Make text and buttons bigger"
                 class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
           A+ Easy
         </button>
 
         {% if user %}
           <span class="hidden lg:inline-flex items-center gap-1.5 bg-sky-800/70 px-3 py-1 rounded-full text-xs text-sky-100">
-            <span class="w-2 h-2 rounded-full {{ 'bg-amber-400' if user.is_admin else 'bg-emerald-400' }}"></span>
+            <span aria-hidden="true" class="w-2 h-2 rounded-full {{ 'bg-amber-400' if user.is_admin else 'bg-emerald-400' }}"></span>
             {{ user.name }}
           </span>
           <a class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-medium whitespace-nowrap" href="/logout" data-en="Log out" data-fil="Mag-logout">Log out</a>
@@ -85,8 +100,9 @@
           <a class="px-2.5 py-1.5 rounded-lg text-sky-100 hover:bg-sky-800 font-medium whitespace-nowrap" href="/login" data-en="Log in" data-fil="Mag-login">Log in</a>
           <a class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold whitespace-nowrap" href="/register" data-en="Register" data-fil="Mag-register">Register</a>
         {% endif %}
-        <button type="button" onclick="document.getElementById('mobile-nav').classList.toggle('hidden')"
-                class="md:hidden p-2 rounded-lg hover:bg-sky-800" aria-label="Toggle menu">☰</button>
+        <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Toggle navigation menu"
+                onclick="const m=document.getElementById('mobile-nav'); const open=m.classList.toggle('hidden'); this.setAttribute('aria-expanded', !open)"
+                class="md:hidden p-2 rounded-lg hover:bg-sky-800">☰</button>
       </div>
     </nav>
 
@@ -110,16 +126,17 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto w-full px-4 py-8 flex-1">
+  <main id="main-content" tabindex="-1" class="max-w-6xl mx-auto w-full px-4 py-8 flex-1 outline-none">
     {% if flash %}
-      <div id="flash-bar" class="mb-6 rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3 shadow-sm
+      <div id="flash-bar" role="status" aria-live="polite"
+           class="mb-6 rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3 shadow-sm
            {{ 'bg-emerald-50 text-emerald-900 border border-emerald-200' if flash.ok else 'bg-rose-50 text-rose-900 border border-rose-200' }}">
         <div class="flex items-center gap-2">
-          <span class="font-bold">{{ '✓' if flash.ok else '!' }}</span>
+          <span aria-hidden="true" class="font-bold">{{ '✓' if flash.ok else '!' }}</span>
           <span>{{ flash.text }}</span>
         </div>
         <button type="button" onclick="document.getElementById('flash-bar').remove()"
-                class="text-lg leading-none opacity-60 hover:opacity-100 px-1" aria-label="Dismiss">&times;</button>
+                class="text-lg leading-none opacity-60 hover:opacity-100 px-1" aria-label="Dismiss notification">&times;</button>
       </div>
     {% endif %}
     {% block content %}{% endblock %}
@@ -129,20 +146,24 @@
     Flight In, Flight Out capstone demo · sandbox payments only — no real charges
   </footer>
 
+  <!-- Screen-reader live announcer for dynamic updates -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
   <!-- Floating Beginner Help Button -->
-  <button type="button" onclick="document.getElementById('help-modal').classList.remove('hidden')"
+  <button type="button" onclick="openHelpModal()" aria-haspopup="dialog" aria-controls="help-modal"
           class="fixed bottom-5 right-5 z-40 bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm px-4 py-3 rounded-full shadow-lg flex items-center gap-2 transition">
-    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-900 font-black text-xs">?</span>
+    <span aria-hidden="true" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-900 font-black text-xs">?</span>
     <span data-en="Need Help?" data-fil="Kailangan ng Tulong?">Need Help?</span>
   </button>
 
   <!-- Beginner Help Modal -->
-  <div id="help-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
-       onclick="if (event.target === this) this.classList.add('hidden')">
+  <div id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title"
+       class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+       onclick="if (event.target === this) closeHelpModal()">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 class="text-lg font-bold text-slate-900" data-en="Quick Booking Guide" data-fil="Gabay sa Pag-book ng Flight">Quick Booking Guide</h2>
-        <button type="button" onclick="document.getElementById('help-modal').classList.add('hidden')"
+        <h2 id="help-modal-title" class="text-lg font-bold text-slate-900" data-en="Quick Booking Guide" data-fil="Gabay sa Pag-book ng Flight">Quick Booking Guide</h2>
+        <button type="button" onclick="closeHelpModal()" aria-label="Close help guide"
                 class="text-slate-400 hover:text-slate-700 text-2xl leading-none px-1">&times;</button>
       </div>
 
@@ -177,7 +198,7 @@
       </div>
 
       <div class="pt-2 flex justify-end">
-        <button type="button" onclick="document.getElementById('help-modal').classList.add('hidden')"
+        <button id="help-close-btn" type="button" onclick="closeHelpModal()"
                 data-en="Got it, thanks!" data-fil="Sige, salamat!"
                 class="bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold px-5 py-2 rounded-xl">
           Got it, thanks!
@@ -187,10 +208,27 @@
   </div>
 
   <script>
+    function announce(msg) {
+      const el = document.getElementById('sr-announcer');
+      if (el) { el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 50); }
+    }
+
+    function openHelpModal() {
+      document.getElementById('help-modal').classList.remove('hidden');
+      document.getElementById('help-close-btn')?.focus();
+    }
+    function closeHelpModal() {
+      document.getElementById('help-modal').classList.add('hidden');
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeHelpModal();
+    });
+
     function syncEasyModeBtn() {
       const active = document.documentElement.classList.contains('easy-mode');
       const btn = document.getElementById('easy-mode-btn');
       if (!btn) return;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       btn.textContent = active ? 'A+ Easy: ON' : 'A+ Easy';
       btn.className = active
         ? 'hidden sm:inline-block px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-900 text-xs font-bold transition whitespace-nowrap'
@@ -200,6 +238,7 @@
       const active = document.documentElement.classList.toggle('easy-mode');
       localStorage.setItem('easyMode', active ? '1' : '0');
       syncEasyModeBtn();
+      announce(active ? 'Easy Mode enabled: larger text and buttons.' : 'Easy Mode disabled.');
     }
 
     // 1-Click Read Aloud Voice Guide
@@ -217,7 +256,6 @@
       }
       const main = document.querySelector('main');
       if (!main) return;
-      // Collect headings and key summary paragraphs for a clean, helpful narration
       const parts = [];
       main.querySelectorAll('h1, h2, p, li').forEach(el => {
         if (el.offsetParent === null) return;
@@ -309,6 +347,7 @@
 
     function applyLang() {
       const lang = localStorage.getItem('appLang') || 'en';
+      document.documentElement.lang = lang === 'fil' ? 'tl' : 'en';
       document.querySelectorAll('[data-en][data-fil]').forEach(el => {
         el.textContent = lang === 'fil' ? el.dataset.fil : el.dataset.en;
       });
@@ -336,6 +375,7 @@
       const next = (localStorage.getItem('appLang') || 'en') === 'en' ? 'fil' : 'en';
       localStorage.setItem('appLang', next);
       applyLang();
+      announce(next === 'fil' ? 'Filipino language enabled.' : 'English language enabled.');
     }
 
     syncEasyModeBtn();
