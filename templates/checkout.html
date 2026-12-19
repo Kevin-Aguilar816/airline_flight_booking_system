@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Checkout{% endblock %}
 {% block content %}
+<ol class="grid grid-cols-4 gap-2 mb-6 text-xs font-semibold">
+  <li class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-3 py-2 text-center">✓ 1. Seats Held</li>
+  <li class="bg-sky-700 text-white rounded-xl px-3 py-2 text-center">2. Passengers &amp; Bags</li>
+  <li class="bg-white border border-slate-200 text-slate-400 rounded-xl px-3 py-2 text-center">3. Payment</li>
+  <li class="bg-white border border-slate-200 text-slate-400 rounded-xl px-3 py-2 text-center">4. E-Ticket</li>
+</ol>
+
 <h1 class="text-2xl font-bold mb-1">Checkout · {{ b.flight.number }}</h1>
 <p class="text-slate-500 mb-6">{{ b.flight.origin }} → {{ b.flight.dest }} · {{ b.flight.depart|dt }}</p>
 

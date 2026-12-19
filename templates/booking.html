@@ -1,6 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Booking {{ b.ref }}{% endblock %}
 {% block content %}
+<ol class="grid grid-cols-4 gap-2 mb-6 text-xs font-semibold">
+  <li class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-3 py-2 text-center">✓ 1. Seats</li>
+  <li class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-3 py-2 text-center">✓ 2. Details</li>
+  <li class="{{ 'bg-emerald-50 text-emerald-700 border border-emerald-200' if b.status=='confirmed' else 'bg-sky-700 text-white' }} rounded-xl px-3 py-2 text-center">
+    {{ '✓ ' if b.status=='confirmed' }}3. Payment
+  </li>
+  <li class="{{ 'bg-emerald-600 text-white' if b.status=='confirmed' else 'bg-white border border-slate-200 text-slate-400' }} rounded-xl px-3 py-2 text-center">
+    {{ '✓ ' if b.status=='confirmed' }}4. E-Ticket
+  </li>
+</ol>
+
 <div class="flex flex-wrap items-center gap-3 mb-6">
   <h1 class="text-2xl font-bold">Booking {{ b.ref }}</h1>
   <span class="px-3 py-1 rounded-full text-sm font-semibold

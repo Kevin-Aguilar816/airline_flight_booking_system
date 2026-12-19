@@ -1,29 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Find by flight number{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-1">Find a flight by number</h1>
-<p class="text-sm text-slate-500 mb-5">Searches a binary search tree of {{ stats.flights }} flights (height {{ stats.height }}): at most {{ stats.height }} comparisons instead of scanning every flight.</p>
-<form class="flex gap-2 mb-6" action="/find">
-  <input name="number" value="{{ number }}" placeholder="e.g. SB101" class="border rounded-lg px-3 py-2 w-48 uppercase" autofocus>
-  <button class="bg-sky-700 text-white rounded-lg px-5 py-2 font-semibold">Search</button>
-</form>
-{% if r %}
-  {% if r.found and f %}
-    <div class="bg-white rounded-xl shadow-sm p-5 mb-4">
-      <div class="text-xs text-slate-500">{{ f.number }} · {{ f.aircraft.model }}</div>
-      <div class="text-xl font-bold">{{ f.origin_airport.city }} ({{ f.origin }}) → {{ f.dest_airport.city }} ({{ f.dest }})</div>
-      <div class="text-sm text-slate-600 mb-3">{{ f.depart|dt }} → {{ f.arrive|tm }} · {{ f.minutes|hm }}</div>
-      <a href="/flights/{{ f.id }}" class="inline-block bg-sky-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">Select seats</a>
-    </div>
-  {% else %}
-    <div class="bg-rose-50 text-rose-800 rounded-xl p-4 mb-4 text-sm">No flight {{ number }}.
-      {% if r.below or r.above %}Nearest numbers in the tree: {{ r.below or '-' }} and {{ r.above or '-' }}.{% endif %}</div>
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-2xl font-bold mb-1">Find a Flight</h1>
+  <p class="text-sm text-slate-500 mb-5">Already know your flight number? Enter it below to check the schedule and pick seats directly.</p>
+
+  <form class="flex gap-2 mb-6" action="/find">
+    <input name="number" value="{{ number }}" placeholder="Enter flight number (e.g. SB101)"
+           class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" autofocus>
+    <button class="bg-sky-700 hover:bg-sky-800 text-white rounded-xl px-6 py-2.5 text-sm font-semibold transition">Find Flight</button>
+  </form>
+
+  {% if r %}
+    {% if r.found and f %}
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800">{{ f.number }} · {{ f.aircraft.model }}</span>
+          <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Scheduled</span>
+        </div>
+        <div class="text-2xl font-bold text-slate-900">{{ f.origin_airport.city }} ({{ f.origin }}) → {{ f.dest_airport.city }} ({{ f.dest }})</div>
+        <div class="text-sm text-slate-600 mt-1 mb-5">{{ f.depart|dt }} → {{ f.arrive|tm }} · Duration: {{ f.minutes|hm }}</div>
+        <a href="/flights/{{ f.id }}" class="inline-block bg-sky-700 hover:bg-sky-800 text-white rounded-xl px-5 py-2.5 text-sm font-semibold transition">
+          Select Seats →
+        </a>
+      </div>
+    {% else %}
+      <div class="bg-rose-50 text-rose-800 border border-rose-200 rounded-2xl p-5 mb-4 text-sm">
+        <div class="font-semibold mb-1">We couldn't find flight "{{ number }}".</div>
+        {% if r.below or r.above %}
+          <div>Did you mean
+            {% if r.below %}<a href="/find?number={{ r.below }}" class="underline font-semibold">{{ r.below }}</a>{% endif %}
+            {% if r.below and r.above %} or {% endif %}
+            {% if r.above %}<a href="/find?number={{ r.above }}" class="underline font-semibold">{{ r.above }}</a>{% endif %}?
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <details class="bg-white rounded-xl border border-slate-200/80 p-4 text-xs text-slate-600">
+      <summary class="cursor-pointer font-semibold text-slate-700 select-none">
+        Technical details: Binary Search Tree lookup ({{ r.comparisons }} comparison{{ '' if r.comparisons==1 else 's' }} across {{ stats.flights }} flights)
+      </summary>
+      <div class="mt-3 pt-3 border-t border-slate-100">
+        <p class="mb-2 text-slate-500">Tree height: {{ stats.height }}. Path walked from root:</p>
+        <div class="flex flex-wrap items-center gap-1">
+          {% for k in r.path %}
+            <span class="px-2 py-0.5 rounded {{ 'bg-emerald-100 text-emerald-800 font-semibold' if loop.last and r.found else 'bg-slate-100' }}">{{ k }}</span>
+            {% if not loop.last %}<span class="text-slate-400">→</span>{% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </details>
   {% endif %}
-  <div class="bg-white rounded-xl shadow-sm p-5 text-sm">
-    <b>{{ r.comparisons }} comparison{{ '' if r.comparisons==1 else 's' }}.</b> Path walked from the root:
-    <div class="flex flex-wrap items-center gap-1 mt-2">
-      {% for k in r.path %}<span class="px-2 py-0.5 rounded {{ 'bg-emerald-100 text-emerald-800 font-semibold' if loop.last and r.found else 'bg-slate-100' }}">{{ k }}</span>{% if not loop.last %}<span class="text-slate-400">→</span>{% endif %}{% endfor %}
-    </div>
-  </div>
-{% endif %}
+</div>
 {% endblock %}
