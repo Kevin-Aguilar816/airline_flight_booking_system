@@ -40,18 +40,21 @@ def build_ticket_pdf(booking) -> bytes:
         c.drawString(40, H - 272, f.origin_airport.city)
         c.drawString(260, H - 272, f.dest_airport.city)
 
-        fields = [("FLIGHT", f.number), ("DATE", f.depart.strftime("%d %b %Y")),
-                  ("DEPARTS", f.depart.strftime("%H:%M")), ("ARRIVES", f.arrive.strftime("%H:%M")),
-                  ("SEAT", p.seat_no), ("AIRCRAFT", f.aircraft.model)]
+        bag = f"{p.baggage_kg} kg" if p.baggage_kg else "Carry-on"
+        fields = [
+            ("FLIGHT", f.number), ("DATE", f.depart.strftime("%d %b %Y")),
+            ("DEPARTS", f.depart.strftime("%H:%M")), ("ARRIVES", f.arrive.strftime("%H:%M")),
+            ("SEAT", p.seat_no), ("BAGGAGE", bag), ("AIRCRAFT", f.aircraft.model),
+        ]
         x = 40
         for label, val in fields:
             c.setFont("Helvetica", 9)
             c.setFillColor(colors.grey)
             c.drawString(x, H - 335, label)
             c.setFillColor(colors.black)
-            c.setFont("Helvetica-Bold", 16)
+            c.setFont("Helvetica-Bold", 14)
             c.drawString(x, H - 355, val)
-            x += 120
+            x += 105
 
         c.setDash(4, 4)
         c.line(40, H - 395, W - 40, H - 395)

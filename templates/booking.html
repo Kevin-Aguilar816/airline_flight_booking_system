@@ -19,11 +19,33 @@
     <h2 class="font-semibold mb-3">Passengers</h2>
     <ul class="divide-y text-sm">
       {% if b.status == 'confirmed' %}
-        {% for p in b.passengers %}<li class="py-2 flex justify-between"><span>{{ p.name }} · seat <b>{{ p.seat_no }}</b></span><span>{{ p.price|peso }}</span></li>{% endfor %}
+        {% for p in b.passengers %}
+          <li class="py-2 flex justify-between">
+            <span>
+              {{ p.name }} · seat <b>{{ p.seat_no }}</b>
+              {% if p.baggage_kg %}<span class="text-xs text-slate-500">(+{{ p.baggage_kg }}kg)</span>{% endif %}
+            </span>
+            <span>{{ (p.price + p.baggage_fee)|peso }}</span>
+          </li>
+        {% endfor %}
       {% else %}
-        {% for l in locks %}<li class="py-2 flex justify-between"><span>{{ l.passenger_name or '—' }} · seat <b>{{ l.seat_no }}</b></span><span>{{ l.price|peso }}</span></li>{% endfor %}
+        {% for l in locks %}
+          <li class="py-2 flex justify-between">
+            <span>
+              {{ l.passenger_name or '—' }} · seat <b>{{ l.seat_no }}</b>
+              {% if l.baggage_kg %}<span class="text-xs text-slate-500">(+{{ l.baggage_kg }}kg)</span>{% endif %}
+            </span>
+            <span>{{ (l.price + l.baggage_fee)|peso }}</span>
+          </li>
+        {% endfor %}
       {% endif %}
     </ul>
+    {% if b.discount_amount %}
+      <div class="flex justify-between text-sm text-emerald-700 mt-2 pt-2 border-t">
+        <span>Promo ({{ b.promo_code }})</span>
+        <span>-{{ b.discount_amount|peso }}</span>
+      </div>
+    {% endif %}
     <div class="flex justify-between font-bold mt-3 pt-3 border-t"><span>Total</span><span>{{ b.total_amount|peso }}</span></div>
     {% if b.status == 'pending' and expires %}<div class="text-sm text-amber-700 mt-3">Seats held for <b data-expires="{{ expires|iso_utc }}">--:--</b></div>{% endif %}
     {% if b.status == 'expired' %}<p class="text-sm text-rose-700 mt-3">The hold expired before everyone paid. Any payments were refunded (sandbox).</p>{% endif %}
@@ -55,6 +77,24 @@
     {% if b.status == 'pending' and b.payments %}<p class="text-xs text-slate-400 mt-3">Send each link to a group member. The page refreshes automatically.</p>{% endif %}
   </div>
 </div>
+
+{% if refund %}
+<div class="mt-6 bg-rose-50 border border-rose-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <h2 class="font-semibold text-rose-900">Need to cancel this trip?</h2>
+    <p class="text-sm text-rose-800 mt-1">
+      Estimated refund: <b>{{ refund.amount|peso }}</b> ({{ refund.pct }}% — {{ refund.policy }}).
+    </p>
+  </div>
+  <form method="post" action="/bookings/{{ b.ref }}/cancel"
+        onsubmit="return confirm('Cancel booking {{ b.ref }} and release your seats?');">
+    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white rounded-lg px-4 py-2 text-sm font-semibold">
+      Cancel Booking &amp; Request Refund
+    </button>
+  </form>
+</div>
+{% endif %}
+
 {% if b.status == 'pending' and b.payments %}<div hx-get="/bookings/{{ b.ref }}" hx-trigger="every 5s" hx-select="main" hx-target="main" hx-swap="outerHTML"></div>{% endif %}
 <script>
   setInterval(() => document.querySelectorAll('[data-expires]').forEach(el => {

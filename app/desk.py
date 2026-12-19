@@ -1,4 +1,5 @@
-"""Booking desk: priority requests, waitlists, undo, manifests.
+"""Booking desk: priority requests, waitlists, undo, manifests, self-service
+cancellation with refund policy, and gate boarding check-in.
 
 How the pieces fit together
 ---------------------------
@@ -229,6 +230,46 @@ def cancel_booking(db, booking_id: int) -> dict:
     return {"booking": b, "seats": seats, "promoted": promoted}
 
 
+def refund_preview(booking: Booking) -> dict:
+    hours = (booking.flight.depart - datetime.now()).total_seconds() / 3600
+    if hours >= 168:  # 7+ days
+        pct, policy = 100, "Full refund (7+ days before departure)"
+    elif hours >= 48:  # 2-7 days
+        pct, policy = 50, "50% refund (2–7 days before departure)"
+    else:
+        pct, policy = 0, "Non-refundable (within 48 hours of departure)"
+    return {
+        "pct": pct,
+        "amount": int(round(booking.total_amount * pct / 100)),
+        "policy": policy,
+        "hours_left": max(0, int(hours)),
+    }
+
+
+def cancel_booking_by_user(db, booking: Booking, user) -> dict:
+    if booking.user_id != user.id and not user.is_admin:
+        raise DeskError("Not your booking.")
+    if booking.status != "confirmed":
+        raise DeskError("Only confirmed bookings can be cancelled.")
+    if booking.flight.depart <= datetime.now():
+        raise DeskError("Cannot cancel a flight that has already departed.")
+    preview = refund_preview(booking)
+    res = cancel_booking(db, booking.id)
+    res["refund"] = preview
+    return res
+
+
+def board_passenger(db, passenger_id: int) -> dict:
+    p = db.get(Passenger, passenger_id)
+    if not p or p.booking.status != "confirmed":
+        raise DeskError("Confirmed passenger not found.")
+    if p.boarded_at is not None:
+        return {"already_boarded": True, "passenger": p}
+    p.boarded_at = utcnow()
+    db.commit()
+    return {"already_boarded": False, "passenger": p}
+
+
 def undo_last_booking(db) -> dict:
     """Pop the stack until a still-confirmed booking is found (entries cancelled
     elsewhere are skipped), cancel it, and let the waitlist take the seats."""
@@ -246,8 +287,15 @@ def manifest(db, flight_id: int) -> SinglyLinkedList:
     chain = SinglyLinkedList()
     for b in db.scalars(select(Booking).where(Booking.flight_id == flight_id, Booking.status == "confirmed")
                         .order_by(Booking.id)).unique():
-        chain.append({"id": b.id, "ref": b.ref, "name": b.user.name,
-                      "seats": sorted(p.seat_no for p in b.passengers), "total": b.total_amount})
+        chain.append({
+            "id": b.id,
+            "ref": b.ref,
+            "name": b.user.name,
+            "seats": sorted(p.seat_no for p in b.passengers),
+            "total": b.total_amount,
+            "boarded": sum(1 for p in b.passengers if p.boarded_at),
+            "pax_count": len(b.passengers),
+        })
     return chain
 
 

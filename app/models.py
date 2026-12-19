@@ -1,10 +1,10 @@
 """Relational schema (Phase 1).
 
-users ─< bookings >─ flights >─ airports (origin / dest)
-                │        └──── aircraft (seat map layout)
-                ├─< passengers   UNIQUE(flight_id, seat_no)   <- final double-booking guard
-                ├─< seat_locks   UNIQUE(flight_id, seat_no)   <- 10-minute holds
-                └─< payments     one row per group member (split checkout)
+users -< bookings >- flights >- airports (origin / dest)
+                |        +---- aircraft (seat map layout)
+                +-< passengers   UNIQUE(flight_id, seat_no)   <- final double-booking guard
+                +-< seat_locks   UNIQUE(flight_id, seat_no)   <- 10-minute holds
+                +-< payments     one row per group member (split checkout)
 """
 from datetime import datetime
 
@@ -73,8 +73,10 @@ class Booking(Base):
     ref: Mapped[str] = mapped_column(String(8), unique=True, index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     flight_id: Mapped[int] = mapped_column(ForeignKey("flights.id"), index=True)
-    status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|confirmed|expired
+    status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|confirmed|expired|cancelled
     total_amount: Mapped[int] = mapped_column(Integer, default=0)
+    promo_code: Mapped[str] = mapped_column(String(20), default="")
+    discount_amount: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     flight: Mapped[Flight] = relationship(lazy="joined")
@@ -93,6 +95,9 @@ class Passenger(Base):
     name: Mapped[str] = mapped_column(String(120))
     seat_no: Mapped[str] = mapped_column(String(4))
     price: Mapped[int] = mapped_column(Integer)
+    baggage_kg: Mapped[int] = mapped_column(Integer, default=0)
+    baggage_fee: Mapped[int] = mapped_column(Integer, default=0)
+    boarded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     booking: Mapped[Booking] = relationship(back_populates="passengers")
     __table_args__ = (UniqueConstraint("flight_id", "seat_no", name="uq_passenger_seat"),)
@@ -108,6 +113,8 @@ class SeatLock(Base):
     booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"), index=True)
     passenger_name: Mapped[str] = mapped_column(String(120), default="")
     price: Mapped[int] = mapped_column(Integer)  # price is frozen at hold time
+    baggage_kg: Mapped[int] = mapped_column(Integer, default=0)
+    baggage_fee: Mapped[int] = mapped_column(Integer, default=0)
     expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
 
     __table_args__ = (UniqueConstraint("flight_id", "seat_no", name="uq_lock_seat"),)

@@ -37,7 +37,7 @@ async def lifespan(_app):
 app = FastAPI(title="Flight In, Flight Out", lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY", "dev-only-change-me"), same_site="lax")
 templates = Jinja2Templates(directory=str(BASE / "templates"))
-templates.env.filters["peso"] = lambda v: f"₱{int(v):,}"
+templates.env.filters["peso"] = lambda v: f"\u20b1{int(v):,}"
 templates.env.filters["hm"] = lambda m: f"{int(m) // 60}h {int(m) % 60:02d}m"
 templates.env.filters["tm"] = lambda d: d.strftime("%H:%M")
 templates.env.filters["dt"] = lambda d: d.strftime("%a, %d %b %Y %H:%M")
@@ -184,6 +184,17 @@ def release(fid: int, seat: str, request: Request, db=Depends(get_db), user=Depe
     return _panel(request, db, f, user, f"Seat {seat} released.", ok=True)
 
 
+@app.post("/flights/{fid}/seats/auto-pick", response_class=HTMLResponse)
+def auto_pick_seats(fid: int, request: Request, cabin: str = Form("economy"), count: int = Form(2),
+                    db=Depends(get_db), user=Depends(require_user)):
+    f = _flight(db, fid)
+    try:
+        seats = services.hold_adjacent_seats(db, f, cabin, count, user)
+        return _panel(request, db, f, user, f"Held {count} seats together: {', '.join(seats)}.", ok=True)
+    except services.SeatUnavailable as e:
+        return _panel(request, db, f, user, str(e))
+
+
 # ---------------------------------------------------------------- checkout --
 def _my_booking(db, ref, user) -> Booking:
     b = db.scalar(select(Booking).where(Booking.ref == ref))
@@ -202,7 +213,8 @@ def checkout_form(ref: str, request: Request, db=Depends(get_db), user=Depends(r
         return message(request, user, "Seat hold expired", "Your 10-minute hold ended. Please choose your seats again.",
                        link=(f"/flights/{b.flight_id}", "Back to seat map"))
     return page(request, "checkout.html", user, b=b, locks=locks, total=sum(l.price for l in locks), error=None,
-                expires=min(l.expires_at for l in locks))
+                expires=min(l.expires_at for l in locks),
+                baggage_options=services.BAGGAGE_OPTIONS, promo_codes=list(services.PROMO_CODES))
 
 
 @app.post("/bookings/{ref}/checkout", response_class=HTMLResponse)
@@ -210,14 +222,17 @@ async def checkout_submit(ref: str, request: Request, db=Depends(get_db), user=D
     b = _my_booking(db, ref, user)
     form = await request.form()
     names = {k[5:]: str(v) for k, v in form.items() if k.startswith("name_")}
+    baggage = {k[4:]: int(v) for k, v in form.items() if k.startswith("bag_")}
+    promo_code = str(form.get("promo_code", ""))
     try:
-        services.prepare_checkout(db, b, names, int(form.get("payers", 1)))
+        services.prepare_checkout(db, b, names, int(form.get("payers", 1)), baggage=baggage, promo_code=promo_code)
     except services.CheckoutError as e:
         locks = services.active_locks(db, b)
         if not locks:
             return message(request, user, "Seat hold expired", str(e), link=(f"/flights/{b.flight_id}", "Back to seat map"))
         return page(request, "checkout.html", user, b=b, locks=locks, total=sum(l.price for l in locks), error=str(e),
-                    expires=min(l.expires_at for l in locks), status_code=400)
+                    expires=min(l.expires_at for l in locks), status_code=400,
+                    baggage_options=services.BAGGAGE_OPTIONS, promo_codes=list(services.PROMO_CODES))
     return RedirectResponse(f"/bookings/{ref}", 303)
 
 
@@ -262,8 +277,24 @@ def my_bookings(request: Request, db=Depends(get_db), user=Depends(require_user)
 def booking_detail(ref: str, request: Request, db=Depends(get_db), user=Depends(require_user)):
     b = _my_booking(db, ref, user)
     locks = services.active_locks(db, b) if b.status == "pending" else []
+    refund = desk.refund_preview(b) if b.status == "confirmed" and b.flight.depart > datetime.now() else None
     return page(request, "booking.html", user, b=b, locks=locks, base=str(request.base_url).rstrip("/"),
-                expires=min((l.expires_at for l in locks), default=None))
+                expires=min((l.expires_at for l in locks), default=None), refund=refund)
+
+
+@app.post("/bookings/{ref}/cancel")
+def cancel_my_booking(ref: str, request: Request, db=Depends(get_db), user=Depends(require_user)):
+    b = _my_booking(db, ref, user)
+    try:
+        res = desk.cancel_booking_by_user(db, b, user)
+        r = res["refund"]
+        msg = f"Booking {b.ref} cancelled. Refund: \u20b1{r['amount']:,} ({r['pct']}% - {r['policy']})."
+        if res["promoted"]:
+            msg += f" {len(res['promoted'])} waitlisted traveler(s) promoted."
+        flash(request, msg)
+    except desk.DeskError as e:
+        flash(request, str(e), ok=False)
+    return RedirectResponse(f"/bookings/{ref}", 303)
 
 
 @app.get("/bookings/{ref}/ticket.pdf")
@@ -498,8 +529,12 @@ def desk_manifest_find(request: Request, number: str = "", user=Depends(require_
 @app.get("/desk/flights/{fid}/manifest", response_class=HTMLResponse)
 def desk_manifest(fid: int, request: Request, db=Depends(get_db), user=Depends(require_admin)):
     f = _flight(db, fid)
-    return page(request, "manifest.html", user, f=f, chain=desk.manifest(db, fid).to_list(),
-                waiting=len(desk.waitlist_deque(db, fid)))
+    chain = desk.manifest(db, fid).to_list()
+    boarded_count = sum(node["boarded"] for node in chain)
+    total_pax = sum(node["pax_count"] for node in chain)
+    return page(request, "manifest.html", user, f=f, chain=chain,
+                waiting=len(desk.waitlist_deque(db, fid)),
+                boarded_count=boarded_count, total_pax=total_pax)
 
 
 @app.post("/desk/flights/{fid}/manifest/{bid}/cancel")
@@ -527,6 +562,25 @@ def desk_scan(request: Request, key: str = "", db=Depends(get_db), user=Depends(
             samples += [indexes.ticket_key(b.ref, p.seat_no) for p in b.passengers[:2]]
     return page(request, "scan.html", user, key=key.strip().upper(), r=r, pax=pax, booking=booking,
                 table=indexes.table_stats(), samples=samples[:4], ticket_key=indexes.ticket_key)
+
+
+@app.post("/desk/scan/board")
+def desk_scan_board(request: Request, key: str = Form(...), db=Depends(get_db), user=Depends(require_admin)):
+    key = key.strip().upper()
+    r = indexes.find_passenger(key)
+    if not r["found"]:
+        flash(request, f"Ticket key {key} not found.", ok=False)
+        return RedirectResponse(f"/desk/scan?key={key}", 303)
+    try:
+        res = desk.board_passenger(db, r["value"])
+        p = res["passenger"]
+        if res["already_boarded"]:
+            flash(request, f"Duplicate scan: {p.name} (Seat {p.seat_no}) already boarded at {p.boarded_at:%H:%M} UTC.", ok=False)
+        else:
+            flash(request, f"Boarded: {p.name} (Seat {p.seat_no}) checked in at gate.")
+    except desk.DeskError as e:
+        flash(request, str(e), ok=False)
+    return RedirectResponse(f"/desk/scan?key={key}", 303)
 
 
 # ---------------------------------------------------------------- JSON API --

@@ -12,7 +12,26 @@
   </div>
 </div>
 
-{% include "_seatpanel.html" %}
+<form hx-post="/flights/{{ f.id }}/seats/auto-pick" hx-target="#seatpanel-wrap" hx-swap="innerHTML"
+      class="bg-white rounded-xl shadow-sm p-4 mb-6 flex flex-wrap items-center gap-3 text-sm">
+  <span class="font-semibold text-slate-800">Pick seats together:</span>
+  <select name="count" class="border rounded-lg px-3 py-1.5">
+    {% for n in range(2, 7) %}<option value="{{ n }}">{{ n }} adjacent seats</option>{% endfor %}
+  </select>
+  <select name="cabin" class="border rounded-lg px-3 py-1.5">
+    <option value="economy">Economy</option>
+    <option value="legroom">Extra Legroom</option>
+    <option value="business">Business</option>
+  </select>
+  <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-4 py-1.5 font-semibold">
+    Auto-Pick Seats
+  </button>
+  {% if not user %}<span class="text-xs text-slate-400">You will be asked to log in first.</span>{% endif %}
+</form>
+
+<div id="seatpanel-wrap">
+  {% include "_seatpanel.html" %}
+</div>
 
 <section class="mt-8 grid md:grid-cols-2 gap-6">
   <form method="post" action="/flights/{{ f.id }}/request" class="bg-white rounded-xl shadow-sm p-5 text-sm space-y-3">

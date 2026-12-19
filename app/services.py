@@ -1,5 +1,5 @@
 """Business logic: pricing, seat maps, concurrency-safe seat holds,
-split-payment checkout and booking finalisation (Phase 2 + 3)."""
+split-payment checkout, baggage add-ons, promo codes, and booking finalisation."""
 import os
 import secrets
 import string
@@ -15,6 +15,13 @@ from .payments import gateway
 HOLD_MINUTES = int(os.getenv("HOLD_MINUTES", "10"))
 MAX_SEATS = 9
 LETTERS = "ABCDEFGH"
+
+BAGGAGE_OPTIONS = {0: 0, 15: 600, 20: 900, 32: 1500}  # kg -> PHP
+PROMO_CODES = {
+    "SKY10": 0.10,      # 10% off
+    "GROUP15": 0.15,    # 15% off
+    "WELCOME500": 500,  # ₱500 flat off
+}
 
 
 class SeatUnavailable(Exception):
@@ -176,13 +183,73 @@ def release_seat(db, flight: Flight, seat: str, user):
     db.commit()
 
 
+def _adjacent_block(seats: list[str], n: int) -> list[str] | None:
+    rows: dict[int, list[str]] = {}
+    for s in seats:
+        rows.setdefault(int(s[:-1]), []).append(s)
+    for r in sorted(rows):
+        row = sorted(rows[r], key=lambda s: s[-1])
+        for i in range(len(row) - n + 1):
+            window = row[i:i + n]
+            if ord(window[-1][-1]) - ord(window[0][-1]) == n - 1:
+                return window
+    return None
+
+
+def hold_adjacent_seats(db, flight: Flight, cabin: str, count: int, user) -> list[str]:
+    """One-click group seat finder: holds `count` side-by-side seats in `cabin`."""
+    if cabin not in ("business", "legroom", "economy"):
+        raise SeatUnavailable("Invalid cabin selected.")
+    if not 1 <= count <= MAX_SEATS:
+        raise SeatUnavailable(f"Choose between 1 and {MAX_SEATS} seats.")
+
+    ac, now = flight.aircraft, utcnow()
+    taken = {s for (s,) in db.execute(select(Passenger.seat_no).where(Passenger.flight_id == flight.id))}
+    held = {s for (s,) in db.execute(select(SeatLock.seat_no).where(SeatLock.flight_id == flight.id,
+                                                                      SeatLock.expires_at > now))}
+    free_in_cabin = [
+        s for s in seat_ids(ac)
+        if s not in taken and s not in held and seat_class(ac, int(s[:-1])) == cabin
+    ]
+    block = _adjacent_block(free_in_cabin, count)
+    if not block:
+        raise SeatUnavailable(f"No {count} adjacent seats left in {cabin}.")
+
+    got = []
+    try:
+        for s in block:
+            hold_seat(db, flight, s, user)
+            got.append(s)
+    except SeatUnavailable:
+        for s in got:
+            release_seat(db, flight, s, user)
+        raise
+    return got
+
+
 def active_locks(db, booking: Booking) -> list[SeatLock]:
     return db.scalars(select(SeatLock).where(SeatLock.booking_id == booking.id, SeatLock.expires_at > utcnow())
                       .order_by(SeatLock.id)).all()
 
 
 # ---------------------------------------------------- split-pay checkout ----
-def prepare_checkout(db, booking: Booking, names: dict[str, str], payers: int) -> list[Payment]:
+def calculate_discount(subtotal: int, code: str) -> tuple[str, int]:
+    code = (code or "").strip().upper()
+    if not code:
+        return "", 0
+    if code not in PROMO_CODES:
+        raise CheckoutError(f"Unknown promo code '{code}'. Try SKY10, GROUP15, or WELCOME500.")
+    val = PROMO_CODES[code]
+    discount = int(round(subtotal * val / 10) * 10) if isinstance(val, float) else min(val, subtotal)
+    return code, discount
+
+
+def _expected_total(locks: list[SeatLock], discount: int) -> int:
+    return max(0, sum(l.price + l.baggage_fee for l in locks) - discount)
+
+
+def prepare_checkout(db, booking: Booking, names: dict[str, str], payers: int,
+                     baggage: dict[str, int] | None = None, promo_code: str = "") -> list[Payment]:
     locks = active_locks(db, booking)
     if not locks:
         raise CheckoutError("Your seat hold expired. Please select seats again.")
@@ -194,8 +261,19 @@ def prepare_checkout(db, booking: Booking, names: dict[str, str], payers: int) -
         if not n:
             raise CheckoutError(f"Enter a passenger name for seat {l.seat_no}.")
         l.passenger_name = n[:120]
-    total = sum(l.price for l in locks)
+        kg = int((baggage or {}).get(l.seat_no, 0))
+        if kg not in BAGGAGE_OPTIONS:
+            kg = 0
+        l.baggage_kg = kg
+        l.baggage_fee = BAGGAGE_OPTIONS[kg]
+
+    subtotal = sum(l.price + l.baggage_fee for l in locks)
+    code, discount = calculate_discount(subtotal, promo_code)
+    total = max(0, subtotal - discount)
+    booking.promo_code = code
+    booking.discount_amount = discount
     booking.total_amount = total
+
     db.execute(delete(Payment).where(Payment.booking_id == booking.id))
     share, extra = divmod(total, payers)
     pays = []
@@ -216,7 +294,7 @@ def pay(db, payment: Payment, method: str, card_number: str, payer_name: str) ->
     if booking.status != "pending":
         raise CheckoutError(f"This booking is {booking.status}.")
     locks = active_locks(db, booking)
-    if not locks or sum(l.price for l in locks) != booking.total_amount:
+    if not locks or _expected_total(locks, booking.discount_amount) != booking.total_amount:
         raise CheckoutError("The seat hold expired before payment. Nothing was charged.")
     result = gateway.charge(method, card_number, payment.amount)
     if not result.ok:
@@ -252,12 +330,13 @@ def finalize_if_paid(db, booking_id: int) -> str:
         return "pending"
     now = utcnow()
     locks = db.scalars(select(SeatLock).where(SeatLock.booking_id == b.id)).all()
-    if not locks or any(l.expires_at < now for l in locks) or sum(l.price for l in locks) != b.total_amount:
+    if not locks or any(l.expires_at < now for l in locks) or _expected_total(locks, b.discount_amount) != b.total_amount:
         db.rollback()
         return _expire_and_refund(db, booking_id)
     for l in locks:
         db.add(Passenger(booking_id=b.id, flight_id=b.flight_id, name=l.passenger_name,
-                         seat_no=l.seat_no, price=l.price))
+                         seat_no=l.seat_no, price=l.price,
+                         baggage_kg=l.baggage_kg, baggage_fee=l.baggage_fee))
         db.delete(l)
     b.status = "confirmed"
     try:
