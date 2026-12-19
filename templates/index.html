@@ -38,7 +38,7 @@
 
     <label class="md:col-span-4 text-xs font-medium text-sky-100">
       <span data-en="Flight type" data-fil="Uri ng flight">Flight type</span>
-      <select name="max_stops" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium">
+      <select id="stops-select" name="max_stops" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium">
         <option value="0">Direct flights only (Easiest)</option>
         <option value="1" selected>Direct or 1 stop (More options)</option>
         <option value="2">Up to 2 stops (Cheapest connections)</option>
@@ -66,6 +66,12 @@
       <a href="/search?origin={{ orig }}&dest={{ dst }}&day={{ tomorrow }}&max_stops=1"
          class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition">{{ label }}</a>
     {% endfor %}
+  </div>
+
+  <!-- Recent Searches (populated from localStorage) -->
+  <div id="recent-wrap" class="hidden mt-3 flex flex-wrap items-center gap-2 text-xs">
+    <span class="text-sky-200 font-medium" data-en="Recent searches:" data-fil="Mga huling hinanap:">Recent searches:</span>
+    <div id="recent-list" class="flex flex-wrap gap-2"></div>
   </div>
 </section>
 
@@ -141,5 +147,35 @@
     o.value = d.value;
     d.value = tmp;
   }
+
+  // Save search to localStorage when submitting
+  document.getElementById('search-form').addEventListener('submit', () => {
+    const entry = {
+      origin: document.getElementById('origin-select').value,
+      dest: document.getElementById('dest-select').value,
+      day: document.getElementById('day-input').value,
+      max_stops: document.getElementById('stops-select').value
+    };
+    let list = JSON.parse(localStorage.getItem('recentSearches') || '[]');
+    list = list.filter(x => !(x.origin === entry.origin && x.dest === entry.dest && x.day === entry.day));
+    list.unshift(entry);
+    localStorage.setItem('recentSearches', JSON.stringify(list.slice(0, 3)));
+  });
+
+  // Render recent searches if any exist
+  (function renderRecent() {
+    const list = JSON.parse(localStorage.getItem('recentSearches') || '[]');
+    if (!list.length) return;
+    const wrap = document.getElementById('recent-wrap');
+    const container = document.getElementById('recent-list');
+    list.forEach(item => {
+      const a = document.createElement('a');
+      a.href = `/search?origin=${item.origin}&dest=${item.dest}&day=${item.day}&max_stops=${item.max_stops}`;
+      a.className = 'px-3 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 transition';
+      a.textContent = `🕒 ${item.origin} → ${item.dest} (${item.day})`;
+      container.appendChild(a);
+    });
+    wrap.classList.remove('hidden');
+  })();
 </script>
 {% endblock %}
