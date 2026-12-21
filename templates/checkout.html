@@ -2,33 +2,34 @@
 {% block title %}Checkout{% endblock %}
 {% block content %}
 <ol class="grid grid-cols-4 gap-2 mb-6 text-xs font-semibold">
-  <li class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-3 py-2 text-center">✓ 1. Seats Held</li>
-  <li class="bg-sky-700 text-white rounded-xl px-3 py-2 text-center">2. Passengers &amp; Bags</li>
+  <li class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-3 py-2 text-center">✓ 1. Seats</li>
+  <li class="bg-sky-700 text-white rounded-xl px-3 py-2 text-center">2. Details</li>
   <li class="bg-white border border-slate-200 text-slate-400 rounded-xl px-3 py-2 text-center">3. Payment</li>
-  <li class="bg-white border border-slate-200 text-slate-400 rounded-xl px-3 py-2 text-center">4. E-Ticket</li>
+  <li class="bg-white border border-slate-200 text-slate-400 rounded-xl px-3 py-2 text-center">4. Ticket</li>
 </ol>
 
 <h1 class="text-2xl font-bold mb-1">Checkout · {{ b.flight.number }}</h1>
-<p class="text-slate-500 mb-6">{{ b.flight.origin }} → {{ b.flight.dest }} · {{ b.flight.depart|dt }}</p>
+<p class="text-slate-500 text-sm mb-6">{{ b.flight.origin }} → {{ b.flight.dest }} · {{ b.flight.depart|dt }}</p>
 
 {% if error %}<div class="mb-4 rounded-lg px-4 py-2 bg-rose-50 text-rose-800 border border-rose-200 text-sm">{{ error }}</div>{% endif %}
 
-<form id="checkout-form" method="post" class="grid md:grid-cols-[1fr_340px] gap-6">
-  <div class="space-y-6">
-    <div class="bg-white rounded-xl shadow-sm p-6 space-y-5">
-      <h2 class="font-semibold">Passenger details &amp; baggage</h2>
+<form id="checkout-form" method="post" class="grid md:grid-cols-[1fr_320px] gap-6">
+  <div class="space-y-4">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 space-y-5">
+      <h2 class="font-semibold text-base">Passengers</h2>
       {% for l in locks %}
-        <div class="grid sm:grid-cols-[1fr_200px] gap-3 items-start pb-4 border-b last:border-b-0 last:pb-0">
+        <div class="grid sm:grid-cols-[1fr_190px] gap-3 items-start pb-4 border-b border-slate-100 last:border-b-0 last:pb-0">
           <label class="block text-sm">Seat <b>{{ l.seat_no }}</b> · {{ l.price|peso }}
-            <input name="name_{{ l.seat_no }}" data-seat="{{ l.seat_no }}" value="{{ l.passenger_name }}" required placeholder="First Name &amp; Last Name (as on ID)"
+            <input name="name_{{ l.seat_no }}" data-seat="{{ l.seat_no }}" value="{{ l.passenger_name }}" required
+                   placeholder="First &amp; last name (as on ID)"
                    class="pax-name mt-1 w-full border rounded-lg p-2.5">
-            <span class="name-hint hidden text-xs text-amber-700 mt-1 block">Tip: Please enter both First Name and Last Name as shown on your valid ID.</span>
+            <span class="name-hint hidden text-xs text-amber-700 mt-1 block">Enter first and last name as on ID.</span>
           </label>
           <label class="block text-sm">Checked baggage
             <select name="bag_{{ l.seat_no }}" data-seat="{{ l.seat_no }}" class="mt-1 w-full border rounded-lg p-2.5 bag-select">
               {% for kg, fee in baggage_options.items() %}
                 <option value="{{ kg }}" data-fee="{{ fee }}" {{ 'selected' if l.baggage_kg == kg }}>
-                  {% if kg == 0 %}Carry-on only (Free){% else %}+{{ kg }} kg ({{ fee|peso }}){% endif %}
+                  {% if kg == 0 %}Carry-on (Free){% else %}+{{ kg }} kg ({{ fee|peso }}){% endif %}
                 </option>
               {% endfor %}
             </select>
@@ -37,35 +38,36 @@
       {% endfor %}
     </div>
 
-    <!-- Special Assistance Selector -->
-    <div class="bg-white rounded-xl shadow-sm p-6">
-      <h2 class="font-semibold mb-1">♿ Special Assistance (Optional · Free)</h2>
-      <p class="text-xs text-slate-500 mb-4">Let our airport staff know if any passenger needs extra help. Selected requests appear on your Digital Boarding Pass.</p>
-      <div class="grid sm:grid-cols-3 gap-3 text-xs font-medium">
+    <!-- Collapsible Special Assistance -->
+    <details id="assist-details" class="bg-white rounded-xl shadow-sm border border-slate-100 px-6 py-4">
+      <summary class="text-sm font-semibold text-sky-800 cursor-pointer select-none">
+        + Special assistance (Free · Wheelchair, PWD/Senior, Visual/Hearing)
+      </summary>
+      <div class="mt-4 grid sm:grid-cols-3 gap-2.5 text-xs font-medium">
         <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
           <input type="checkbox" class="assist-cb rounded text-sky-700" value="Wheelchair Assistance">
-          <span>♿ Wheelchair Assistance</span>
+          <span>♿ Wheelchair</span>
         </label>
         <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
           <input type="checkbox" class="assist-cb rounded text-sky-700" value="Priority Boarding (PWD/Senior)">
-          <span>🪪 Priority Boarding (PWD/Senior)</span>
+          <span>🪪 PWD / Senior</span>
         </label>
         <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
           <input type="checkbox" class="assist-cb rounded text-sky-700" value="Visual / Hearing Assistance">
-          <span>👂 Visual / Hearing Support</span>
+          <span>👂 Visual / Hearing</span>
         </label>
       </div>
-    </div>
+    </details>
   </div>
 
-  <div class="space-y-4">
-    <div class="bg-white rounded-xl shadow-sm p-6">
-      <h2 class="font-semibold mb-2">Split payment &amp; promo</h2>
-      <p class="text-xs text-slate-500 mb-3">Travelling as a group? Each member gets their own checkout link and pays their share. Seats stay held until everyone has paid (or the timer ends).</p>
+  <div>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 space-y-3">
+      <h2 class="font-semibold text-base">Split payment &amp; promo</h2>
+      <p class="text-xs text-slate-500">Group trip? Split into separate payment links.</p>
 
-      <label class="block text-sm mb-3">Number of payers
+      <label class="block text-sm">Number of payers
         <select name="payers" class="mt-1 w-full border rounded-lg p-2.5">
-          {% for n in range(1, locks|length + 1) %}<option value="{{ n }}">{{ n }}{{ ' (I pay for everyone)' if n==1 }}</option>{% endfor %}
+          {% for n in range(1, locks|length + 1) %}<option value="{{ n }}">{{ n }}{{ ' (Pay for everyone)' if n==1 }}</option>{% endfor %}
         </select>
       </label>
 
@@ -74,38 +76,41 @@
                class="mt-1 w-full border rounded-lg p-2.5 uppercase">
       </label>
 
-      <div class="flex justify-between font-bold text-lg mt-4 pt-3 border-t">
+      <div class="flex justify-between font-bold text-lg pt-3 border-t border-slate-100">
         <span>Subtotal</span>
         <span id="live-total" data-base="{{ total }}">{{ total|peso }}</span>
       </div>
-      <div class="text-xs text-slate-400 mt-1">Promo discounts are applied when payment links are generated.</div>
-      <div id="hold-timer-box" class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3 transition">
+      <div class="text-xs text-slate-400">Promos apply on the next step.</div>
+
+      <div id="hold-timer-box" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 transition">
         Hold expires in <b data-expires="{{ expires|iso_utc }}">--:--</b>
       </div>
-      <button type="submit" class="mt-4 w-full bg-sky-700 hover:bg-sky-800 text-white rounded-lg py-2.5 font-semibold">Generate payment links</button>
+      <button type="submit" class="w-full bg-sky-700 hover:bg-sky-800 text-white rounded-xl py-2.5 text-sm font-semibold transition">
+        Generate payment links
+      </button>
     </div>
   </div>
 </form>
 
-<!-- Pre-Submit "Double-Check Your Details" Modal -->
+<!-- Pre-Submit Review Modal -->
 <div id="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-title"
      class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
-    <h2 id="review-title" class="text-lg font-bold text-slate-900">Double-Check Your Details</h2>
-    <p class="text-xs text-slate-500">Please confirm that passenger names match their valid government ID before continuing to payment.</p>
-    <ul id="review-list" class="divide-y text-sm bg-slate-50 rounded-xl px-4 py-2"></ul>
-    <div class="flex justify-between font-bold text-base pt-2 border-t">
+    <h2 id="review-title" class="text-base font-bold text-slate-900">Double-check details</h2>
+    <p class="text-xs text-slate-500">Make sure each name matches a valid ID.</p>
+    <ul id="review-list" class="divide-y divide-slate-100 text-sm bg-slate-50 rounded-xl px-4 py-1"></ul>
+    <div class="flex justify-between font-bold text-base pt-2 border-t border-slate-100">
       <span>Estimated Total</span>
       <span id="review-total"></span>
     </div>
-    <div class="flex justify-end gap-2 pt-2">
+    <div class="flex justify-end gap-2 pt-1">
       <button type="button" onclick="document.getElementById('review-modal').classList.add('hidden')"
-              class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100">
-        Go Back &amp; Edit
+              class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+        Edit
       </button>
       <button type="button" id="confirm-submit-btn"
-              class="px-5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold">
-        Looks Good, Continue →
+              class="px-5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold">
+        Continue →
       </button>
     </div>
   </div>
@@ -118,7 +123,7 @@
     el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     const box = document.getElementById('hold-timer-box');
     if (box && s > 0 && s <= 120) {
-      box.className = 'text-sm text-rose-900 bg-rose-100 border border-rose-300 rounded-lg px-3 py-2 mt-3 font-semibold';
+      box.className = 'text-xs text-rose-900 bg-rose-100 border border-rose-300 rounded-lg px-3 py-2 font-semibold';
       if (!warnedUrgent) {
         warnedUrgent = true;
         if (typeof announce === 'function') announce('Warning: Less than 2 minutes left on your seat hold.');
@@ -141,7 +146,7 @@
   window.addEventListener('currencyChanged', updateTotal);
   updateTotal();
 
-  // Smart Passenger Name Check (remind if only 1 word is typed)
+  // Single-word name reminder
   document.querySelectorAll('.pax-name').forEach(input => {
     const hint = input.parentElement.querySelector('.name-hint');
     input.addEventListener('blur', () => {
@@ -150,7 +155,7 @@
     });
   });
 
-  // Pre-Submit Double-Check Modal
+  // Pre-submit review modal (uses textContent for safe rendering)
   const form = document.getElementById('checkout-form');
   let confirmed = false;
   form.addEventListener('submit', (e) => {
@@ -164,7 +169,16 @@
       const bagText = bagSel ? bagSel.options[bagSel.selectedIndex].textContent.trim() : '';
       const li = document.createElement('li');
       li.className = 'py-2 flex justify-between gap-2';
-      li.innerHTML = `<span><b>Seat ${seat}:</b> ${inp.value.trim()}</span><span class="text-xs text-slate-500">${bagText}</span>`;
+      const left = document.createElement('span');
+      const strong = document.createElement('b');
+      strong.textContent = `Seat ${seat}: `;
+      left.appendChild(strong);
+      left.appendChild(document.createTextNode(inp.value.trim()));
+      const right = document.createElement('span');
+      right.className = 'text-xs text-slate-500';
+      right.textContent = bagText;
+      li.appendChild(left);
+      li.appendChild(right);
       list.appendChild(li);
     });
     document.getElementById('review-total').textContent = totalEl.textContent;
@@ -175,9 +189,11 @@
     form.submit();
   });
 
-  // Save special assistance selections for this booking ref
+  // Save special assistance selections & auto-open if already chosen
   const assistKey = 'assist_{{ b.ref }}';
   const savedAssist = JSON.parse(localStorage.getItem(assistKey) || '[]');
+  const assistDetails = document.getElementById('assist-details');
+  if (savedAssist.length && assistDetails) assistDetails.open = true;
   document.querySelectorAll('.assist-cb').forEach(cb => {
     if (savedAssist.includes(cb.value)) cb.checked = true;
     cb.addEventListener('change', () => {

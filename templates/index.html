@@ -1,164 +1,129 @@
 {% extends "base.html" %}
 {% block title %}Search flights{% endblock %}
 {% block content %}
-<section class="bg-gradient-to-br from-sky-900 via-sky-800 to-sky-700 text-white rounded-2xl p-6 md:p-8 shadow-lg">
-  <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
-    <div>
-      <h1 class="text-3xl font-bold mb-1" data-en="Where would you like to fly?" data-fil="Saan mo gustong lumipad?">Where would you like to fly?</h1>
-      <p class="text-sky-100 text-sm md:text-base"
-         data-en="Simple, step-by-step flight booking. Compare prices and pick your seats with no hidden fees."
-         data-fil="Madali at step-by-step na pag-book ng flight. Ikumpara ang presyo at pumili ng upuan nang walang hidden fees.">
-        Simple, step-by-step flight booking. Compare prices and pick your seats with no hidden fees.
-      </p>
-    </div>
-    <button type="button" onclick="startTour()"
-            data-en="✨ Show Me How (15s Tour)" data-fil="✨ Paano Gamitin? (15s Tour)"
-            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold text-white transition whitespace-nowrap">
-      ✨ Show Me How (15s Tour)
-    </button>
-  </div>
-
-  <!-- Interactive Tour Banner -->
-  <div id="tour-banner" class="hidden mb-4 bg-amber-400 text-slate-900 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow">
-    <div class="text-sm font-semibold">
-      <span id="tour-step-badge" class="inline-block bg-slate-900 text-amber-300 text-xs font-bold px-2 py-0.5 rounded-md mr-2">Step 1/4</span>
-      <span id="tour-text"></span>
-    </div>
-    <div class="flex items-center gap-2 text-xs font-bold">
-      <button type="button" onclick="nextTourStep()" id="tour-next-btn" class="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg">Next →</button>
-      <button type="button" onclick="endTour()" class="px-2 py-1.5 rounded-lg hover:bg-amber-300">Close</button>
-    </div>
-  </div>
-
-  <form id="search-form" action="/search" method="get" class="grid md:grid-cols-12 gap-3 items-end">
-    <label class="md:col-span-4 text-xs font-medium text-sky-100">
-      <span data-en="Leaving from" data-fil="Manggagaling sa">Leaving from</span>
-      <select id="origin-select" name="origin" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
-        {% for a in airports %}<option value="{{ a.code }}" {{ 'selected' if a.code=='MNL' }}>{{ a.city }} ({{ a.code }})</option>{% endfor %}
-      </select>
-    </label>
-
-    <div class="md:col-span-1 flex justify-center">
-      <button type="button" onclick="swapAirports()" title="Swap departure and destination"
-              class="w-full md:w-10 h-10 rounded-xl bg-sky-700/80 hover:bg-sky-600 border border-sky-500/50 text-white font-bold flex items-center justify-center transition">
-        ⇄
+<div class="max-w-4xl mx-auto">
+  <section class="bg-gradient-to-br from-sky-900 via-sky-800 to-sky-700 text-white rounded-2xl p-6 md:p-8 shadow-lg">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-bold mb-1" data-en="Where are you flying?" data-fil="Saan ka pupunta?">Where are you flying?</h1>
+        <p class="text-sky-100 text-sm" data-en="Compare fares and book step by step." data-fil="Ikumpara ang presyo at mag-book nang madali.">
+          Compare fares and book step by step.
+        </p>
+      </div>
+      <button type="button" onclick="startTour()"
+              data-en="✨ Quick tour" data-fil="✨ Gabay (15s)"
+              class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white transition whitespace-nowrap">
+        ✨ Quick tour
       </button>
     </div>
 
-    <label class="md:col-span-4 text-xs font-medium text-sky-100">
-      <span data-en="Going to" data-fil="Papunta sa">Going to</span>
-      <select id="dest-select" name="dest" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
-        {% for a in airports %}<option value="{{ a.code }}" {{ 'selected' if a.code=='CEB' }}>{{ a.city }} ({{ a.code }})</option>{% endfor %}
-      </select>
-    </label>
-
-    <label class="md:col-span-3 text-xs font-medium text-sky-100">
-      <span data-en="Travel date" data-fil="Petsa ng biyahe">Travel date</span>
-      <input id="day-input" type="date" name="day" value="{{ tomorrow }}" min="{{ tomorrow }}" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
-    </label>
-
-    <label class="md:col-span-4 text-xs font-medium text-sky-100">
-      <span data-en="Flight type" data-fil="Uri ng flight">Flight type</span>
-      <select id="stops-select" name="max_stops" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium">
-        <option value="0">Direct flights only (Easiest)</option>
-        <option value="1" selected>Direct or 1 stop (More options)</option>
-        <option value="2">Up to 2 stops (Cheapest connections)</option>
-      </select>
-    </label>
-
-    <div class="md:col-span-8">
-      <button id="search-btn" data-en="🔍 Search Available Flights →" data-fil="🔍 Maghanap ng Flight →"
-              class="w-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold rounded-xl py-2.5 text-sm shadow transition">
-        🔍 Search Available Flights →
-      </button>
+    <!-- Interactive Tour Banner -->
+    <div id="tour-banner" class="hidden mb-4 bg-amber-400 text-slate-900 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow">
+      <div class="text-xs sm:text-sm font-semibold">
+        <span id="tour-step-badge" class="inline-block bg-slate-900 text-amber-300 text-xs font-bold px-2 py-0.5 rounded-md mr-2">1/4</span>
+        <span id="tour-text"></span>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-bold">
+        <button type="button" onclick="nextTourStep()" id="tour-next-btn" class="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1 rounded-lg">Next →</button>
+        <button type="button" onclick="endTour()" class="px-2 py-1 rounded-lg hover:bg-amber-300">Close</button>
+      </div>
     </div>
-  </form>
 
-  <p class="text-[11px] text-sky-200 mt-2.5"
-     data-en="No payment yet — you can compare flights and review everything before paying."
-     data-fil="Wala pang bayad — pwede mo munang tingnan ang mga flight bago magbayad.">
-    No payment yet — you can compare flights and review everything before paying.
+    <form id="search-form" action="/search" method="get" class="grid md:grid-cols-12 gap-3 items-end">
+      <label class="md:col-span-4 text-xs font-medium text-sky-100">
+        <span data-en="From" data-fil="Galing sa">From</span>
+        <select id="origin-select" name="origin" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
+          {% for a in airports %}<option value="{{ a.code }}" {{ 'selected' if a.code=='MNL' }}>{{ a.city }} ({{ a.code }})</option>{% endfor %}
+        </select>
+      </label>
+
+      <div class="md:col-span-1 flex justify-center">
+        <button type="button" onclick="swapAirports()" aria-label="Swap departure and destination" title="Swap airports"
+                class="w-full md:w-10 h-10 rounded-xl bg-sky-700/80 hover:bg-sky-600 border border-sky-500/50 text-white font-bold flex items-center justify-center transition">
+          ⇄
+        </button>
+      </div>
+
+      <label class="md:col-span-4 text-xs font-medium text-sky-100">
+        <span data-en="To" data-fil="Papunta sa">To</span>
+        <select id="dest-select" name="dest" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
+          {% for a in airports %}<option value="{{ a.code }}" {{ 'selected' if a.code=='CEB' }}>{{ a.city }} ({{ a.code }})</option>{% endfor %}
+        </select>
+      </label>
+
+      <label class="md:col-span-3 text-xs font-medium text-sky-100">
+        <span data-en="Date" data-fil="Petsa">Date</span>
+        <input id="day-input" type="date" name="day" value="{{ tomorrow }}" min="{{ tomorrow }}" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium transition">
+      </label>
+
+      <label class="md:col-span-4 text-xs font-medium text-sky-100">
+        <span data-en="Stops" data-fil="Stops">Stops</span>
+        <select id="stops-select" name="max_stops" class="mt-1 w-full rounded-xl text-slate-800 p-2.5 text-sm font-medium">
+          <option value="0">Direct only</option>
+          <option value="1" selected>Up to 1 stop</option>
+          <option value="2">Up to 2 stops</option>
+        </select>
+      </label>
+
+      <div class="md:col-span-8">
+        <button id="search-btn" data-en="Search Flights →" data-fil="Maghanap ng Flight →"
+                class="w-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold rounded-xl py-2.5 text-sm shadow transition">
+          Search Flights →
+        </button>
+      </div>
+    </form>
+
+    <!-- Popular & Recent Routes -->
+    <div class="mt-5 pt-4 border-t border-sky-600/50 space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-sky-200 font-medium" data-en="Popular:" data-fil="Sikat:">Popular:</span>
+        {% for orig, dst, label in [('MNL','CEB','Manila → Cebu'), ('MNL','DVO','Manila → Davao'), ('CEB','SIN','Cebu → Singapore'), ('MNL','KLO','Manila → Boracay')] %}
+          <a href="/search?origin={{ orig }}&dest={{ dst }}&day={{ tomorrow }}&max_stops=1"
+             class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <div id="recent-wrap" class="hidden flex flex-wrap items-center gap-2">
+        <span class="text-sky-200 font-medium" data-en="Recent:" data-fil="Huli:">Recent:</span>
+        <div id="recent-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Minimal 3-Step Strip -->
+  <section class="mt-6 bg-white rounded-2xl px-6 py-5 shadow-sm border border-slate-100">
+    <div class="grid sm:grid-cols-3 gap-5 text-sm">
+      <div class="flex items-center gap-3">
+        <span class="shrink-0 w-7 h-7 rounded-full bg-sky-100 text-sky-800 text-xs font-bold flex items-center justify-center">1</span>
+        <div>
+          <div class="font-bold text-slate-800 text-xs" data-en="Pick a flight" data-fil="Pumili ng flight">Pick a flight</div>
+          <div class="text-xs text-slate-500" data-en="Compare fares and times." data-fil="Ikumpara ang presyo.">Compare fares and times.</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="shrink-0 w-7 h-7 rounded-full bg-sky-100 text-sky-800 text-xs font-bold flex items-center justify-center">2</span>
+        <div>
+          <div class="font-bold text-slate-800 text-xs" data-en="Choose seats" data-fil="Pumili ng upuan">Choose seats</div>
+          <div class="text-xs text-slate-500" data-en="Held free for 10 minutes." data-fil="Naka-hold ng 10 minuto.">Held free for 10 minutes.</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="shrink-0 w-7 h-7 rounded-full bg-sky-100 text-sky-800 text-xs font-bold flex items-center justify-center">3</span>
+        <div>
+          <div class="font-bold text-slate-800 text-xs" data-en="Pay & fly" data-fil="Magbayad at lumipad">Pay &amp; fly</div>
+          <div class="text-xs text-slate-500" data-en="Get your QR boarding pass." data-fil="Kunin ang QR ticket.">Get your QR boarding pass.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Subtle Feature Summary Line (keeps technical tooltips) -->
+  <p class="mt-4 text-center text-xs text-slate-400">
+    <span title="Dijkstra's algorithm over a time-expanded flight graph">Smart routes</span> ·
+    <span title="Random Forest fare prediction model">Fare advice</span> ·
+    <span title="Database unique constraints and 10-minute TTL locks">10-min seat hold</span> ·
+    <span title="Buffer time, weather, and historical inbound delay">Layover risk checks</span>
   </p>
-
-  <!-- Quick Popular Routes -->
-  <div class="mt-4 pt-4 border-t border-sky-600/50 flex flex-wrap items-center gap-2 text-xs">
-    <span class="text-sky-200 font-medium" data-en="One-click popular trips:" data-fil="Sikat na ruta (1-click):">One-click popular trips:</span>
-    {% for orig, dst, label in [('MNL','CEB','Manila → Cebu'), ('MNL','DVO','Manila → Davao'), ('CEB','SIN','Cebu → Singapore'), ('MNL','KLO','Manila → Boracay')] %}
-      <a href="/search?origin={{ orig }}&dest={{ dst }}&day={{ tomorrow }}&max_stops=1"
-         class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition">{{ label }}</a>
-    {% endfor %}
-  </div>
-
-  <!-- Recent Searches (populated from localStorage) -->
-  <div id="recent-wrap" class="hidden mt-3 flex flex-wrap items-center gap-2 text-xs">
-    <span class="text-sky-200 font-medium" data-en="Recent searches:" data-fil="Mga huling hinanap:">Recent searches:</span>
-    <div id="recent-list" class="flex flex-wrap gap-2"></div>
-  </div>
-</section>
-
-<!-- How to Book in 3 Easy Steps -->
-<section class="mt-8 bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-  <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400 mb-4"
-      data-en="First time booking online? It takes 3 easy steps"
-      data-fil="First time mag-book online? 3 madaling hakbang lang">
-    First time booking online? It takes 3 easy steps
-  </h2>
-  <div class="grid md:grid-cols-3 gap-6 text-sm">
-    <div class="flex items-start gap-3">
-      <span class="shrink-0 w-8 h-8 rounded-full bg-sky-100 text-sky-800 font-bold flex items-center justify-center">1</span>
-      <div>
-        <div class="font-bold text-slate-800" data-en="Pick a Flight" data-fil="Pumili ng Flight">Pick a Flight</div>
-        <p class="text-xs text-slate-500 mt-0.5"
-           data-en="Choose your cities and date above, then compare the cheapest or fastest flights."
-           data-fil="Piliin ang lugar at petsa sa itaas, tapos ikumpara ang pinakamura o pinakamabilis na flight.">
-          Choose your cities and date above, then compare the cheapest or fastest flights.
-        </p>
-      </div>
-    </div>
-    <div class="flex items-start gap-3">
-      <span class="shrink-0 w-8 h-8 rounded-full bg-sky-100 text-sky-800 font-bold flex items-center justify-center">2</span>
-      <div>
-        <div class="font-bold text-slate-800" data-en="Tap Your Seats" data-fil="Pumili ng Upuan">Tap Your Seats</div>
-        <p class="text-xs text-slate-500 mt-0.5"
-           data-en="Select seats on the plane map (or click Auto-Pick for groups). We hold them for 10 minutes."
-           data-fil="Pindutin ang gustong upuan (o i-click ang Auto-Pick para sa grupo). Naka-reserve ito ng 10 minuto.">
-          Select seats on the plane map (or click Auto-Pick for groups). We hold them for 10 minutes.
-        </p>
-      </div>
-    </div>
-    <div class="flex items-start gap-3">
-      <span class="shrink-0 w-8 h-8 rounded-full bg-sky-100 text-sky-800 font-bold flex items-center justify-center">3</span>
-      <div>
-        <div class="font-bold text-slate-800" data-en="Pay & Download E-Ticket" data-fil="Magbayad at I-download ang Ticket">Pay &amp; Download E-Ticket</div>
-        <p class="text-xs text-slate-500 mt-0.5"
-           data-en="Enter passenger names, pay with Card or GCash, and download your PDF boarding pass."
-           data-fil="Ilagay ang pangalan ng pasahero, magbayad gamit ang Card o GCash, at i-download ang PDF ticket.">
-          Enter passenger names, pay with Card or GCash, and download your PDF boarding pass.
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Feature Highlights -->
-<section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 text-sm">
-  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100" title="Powered by Dijkstra's algorithm over a time-expanded flight graph">
-    <div class="text-sky-700 font-bold mb-1">Smart Route Finder</div>
-    <p class="text-slate-600 text-xs leading-relaxed">Instantly compares direct and connecting flights to find your cheapest, fastest, or safest trip.</p>
-  </div>
-  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100" title="Powered by a Random Forest fare prediction model">
-    <div class="text-emerald-700 font-bold mb-1">Fare Price Advice</div>
-    <p class="text-slate-600 text-xs leading-relaxed">Know whether to buy now or wait with a live price confidence indicator on every route.</p>
-  </div>
-  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100" title="Enforced with database unique constraints and 10-minute TTL locks">
-    <div class="text-amber-700 font-bold mb-1">10-Minute Seat Hold</div>
-    <p class="text-slate-600 text-xs leading-relaxed">Your selected seats and prices are safely reserved while you enter passenger details or split payment.</p>
-  </div>
-  <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100" title="Scored using buffer time, weather, and historical inbound delay">
-    <div class="text-rose-700 font-bold mb-1">Connection Safety</div>
-    <p class="text-slate-600 text-xs leading-relaxed">Every layover shows a clear Low, Medium, or High risk rating so you never miss a connecting flight.</p>
-  </div>
-</section>
+</div>
 
 <script>
   function swapAirports() {
@@ -171,10 +136,10 @@
 
   // 15-Second Guided Walkthrough
   const TOUR_STEPS = [
-    { id: 'origin-select', text: 'First, pick the airport where you are leaving from.' },
-    { id: 'dest-select', text: 'Next, pick your destination city.' },
-    { id: 'day-input', text: 'Choose the date you want to travel.' },
-    { id: 'search-btn', text: 'Click Search Available Flights to compare prices—no payment needed yet!' }
+    { id: 'origin-select', text: 'Pick where you are leaving from.' },
+    { id: 'dest-select', text: 'Pick your destination.' },
+    { id: 'day-input', text: 'Choose your travel date.' },
+    { id: 'search-btn', text: 'Click Search Flights — no payment yet.' }
   ];
   let tourIdx = -1;
 
@@ -192,7 +157,7 @@
       el.focus();
     }
     document.getElementById('tour-banner').classList.remove('hidden');
-    document.getElementById('tour-step-badge').textContent = `Step ${idx + 1}/${TOUR_STEPS.length}`;
+    document.getElementById('tour-step-badge').textContent = `${idx + 1}/${TOUR_STEPS.length}`;
     document.getElementById('tour-text').textContent = step.text;
     document.getElementById('tour-next-btn').textContent = idx === TOUR_STEPS.length - 1 ? 'Done ✓' : 'Next →';
   }
@@ -229,7 +194,7 @@
     const container = document.getElementById('recent-list');
     list.forEach(item => {
       const a = document.createElement('a');
-      a.href = `/search?origin=${item.origin}&dest=${item.dest}&day=${item.day}&max_stops=${item.max_stops}`;
+      a.href = `/search?origin=${encodeURIComponent(item.origin)}&dest=${encodeURIComponent(item.dest)}&day=${encodeURIComponent(item.day)}&max_stops=${encodeURIComponent(item.max_stops)}`;
       a.className = 'px-3 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 transition';
       a.textContent = `🕒 ${item.origin} → ${item.dest} (${item.day})`;
       container.appendChild(a);
