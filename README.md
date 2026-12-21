@@ -1,4 +1,4 @@
-# Flight In, Flight Out — Flight Booking System (Capstone)
+# Flight In, Flight Out — Flight Booking System (Final Project)
 
 FastAPI · SQLAlchemy · PostgreSQL/SQLite · HTMX · Tailwind · scikit-learn · ReportLab · Chart.js
 
