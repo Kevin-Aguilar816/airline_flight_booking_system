@@ -11,9 +11,9 @@
         </p>
       </div>
       <button type="button" onclick="startTour()"
-              data-en="✨ Quick tour" data-fil="✨ Gabay (15s)"
+              data-en="Quick tour" data-fil="Gabay (15s)"
               class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white transition whitespace-nowrap">
-        ✨ Quick tour
+        Quick tour
       </button>
     </div>
 
@@ -196,7 +196,7 @@
       const a = document.createElement('a');
       a.href = `/search?origin=${encodeURIComponent(item.origin)}&dest=${encodeURIComponent(item.dest)}&day=${encodeURIComponent(item.day)}&max_stops=${encodeURIComponent(item.max_stops)}`;
       a.className = 'px-3 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 transition';
-      a.textContent = `🕒 ${item.origin} → ${item.dest} (${item.day})`;
+      a.textContent = `${item.origin} → ${item.dest} · ${item.day}`;
       container.appendChild(a);
     });
     wrap.classList.remove('hidden');

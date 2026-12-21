@@ -118,7 +118,7 @@
                   aria-expanded="false" aria-controls="settings-menu"
                   aria-label="Display, language, currency, and accessibility settings"
                   class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
-            ♿ Menu ▾
+            Menu ▾
           </button>
           <div id="settings-menu" class="hidden absolute right-0 top-full mt-2 w-60 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 p-2 z-50 space-y-1 text-xs">
             <div class="grid grid-cols-2 gap-1.5 pb-2 mb-1 border-b border-slate-100">
@@ -133,19 +133,19 @@
             </div>
             <button id="read-btn" type="button" onclick="toggleReadAloud()"
                     class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold flex items-center justify-between">
-              <span>🔊 Read Aloud</span><span id="read-state" class="text-slate-400">OFF</span>
+              <span><span aria-hidden="true" class="inline-block w-4 text-center mr-1">▸</span>Read Aloud</span><span id="read-state" class="text-slate-400">OFF</span>
             </button>
             <button id="easy-mode-btn" type="button" onclick="toggleEasyMode()"
                     class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold flex items-center justify-between">
-              <span>A+ Large Text</span><span id="easy-state" class="text-slate-400">OFF</span>
+              <span><span aria-hidden="true" class="inline-block w-4 text-center mr-1 font-bold">A+</span>Large Text</span><span id="easy-state" class="text-slate-400">OFF</span>
             </button>
             <button id="hc-mode-btn" type="button" onclick="toggleHcMode()"
                     class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold flex items-center justify-between">
-              <span>🌙 Dark Contrast</span><span id="hc-state" class="text-slate-400">OFF</span>
+              <span><span aria-hidden="true" class="inline-block w-4 text-center mr-1">◐</span>Dark Contrast</span><span id="hc-state" class="text-slate-400">OFF</span>
             </button>
             <button id="dys-mode-btn" type="button" onclick="toggleDyslexiaMode()"
                     class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold flex items-center justify-between">
-              <span>Aa Dyslexia Spacing</span><span id="dys-state" class="text-slate-400">OFF</span>
+              <span><span aria-hidden="true" class="inline-block w-4 text-center mr-1 font-bold">Aa</span>Dyslexia Spacing</span><span id="dys-state" class="text-slate-400">OFF</span>
             </button>
           </div>
         </div>
@@ -162,7 +162,7 @@
         {% endif %}
         <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Toggle navigation menu"
                 onclick="const m=document.getElementById('mobile-nav'); const isHidden=m.classList.toggle('hidden'); this.setAttribute('aria-expanded', String(!isHidden))"
-                class="md:hidden p-2 rounded-lg hover:bg-sky-800">☰</button>
+                class="md:hidden px-2 py-1 rounded-lg hover:bg-sky-800 text-xl leading-none">≡</button>
       </div>
     </nav>
 
@@ -444,11 +444,11 @@
       "Copy Link": "Kopyahin ang Link",
       "Copy Message": "Kopyahin ang Mensahe",
       "Copy Ref": "Kopyahin ang Ref",
-      "📄 Download E-Ticket (PDF)": "📄 I-download ang E-Ticket (PDF)",
-      "🖨️ Print Boarding Pass": "🖨️ I-print ang Boarding Pass",
+      "Download E-Ticket (PDF)": "I-download ang E-Ticket (PDF)",
+      "Print Boarding Pass": "I-print ang Boarding Pass",
       "Need to cancel this trip?": "Kailangan bang i-cancel ang biyaheng ito?",
       "Cancel Booking & Request Refund": "I-cancel ang Booking at Mag-refund",
-      "✈️ What to Do on Your Travel Day": "✈️ Mga Dapat Gawin sa Araw ng Biyahe",
+      "Travel Day Checklist": "Checklist sa Araw ng Biyahe",
       "1. Arrive Early": "1. Dumating nang Maaga",
       "2. Bring a Valid ID": "2. Magdala ng Valid ID",
       "3. Show Your E-Ticket": "3. Ipakita ang E-Ticket",

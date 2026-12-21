@@ -11,7 +11,7 @@
     {{ '✓ ' if b.status=='confirmed' }}3. Payment
   </li>
   <li class="{{ 'bg-emerald-600 text-white' if b.status=='confirmed' else 'bg-white border border-slate-200 text-slate-400' }} rounded-xl px-3 py-2 text-center">
-    {{ '✓ ' if b.status=='confirmed' }}4. E-Ticket
+    {{ '✓ ' if b.status=='confirmed' }}4. Ticket
   </li>
 </ol>
 
@@ -27,11 +27,11 @@
     <div class="no-print ml-auto flex flex-wrap gap-2">
       <button type="button" onclick="window.print()"
               class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition">
-        🖨️ Print Boarding Pass
+        Print Boarding Pass
       </button>
       <a href="/bookings/{{ b.ref }}/ticket.pdf" target="_blank"
          class="bg-sky-700 text-white rounded-xl px-4 py-2 text-sm font-semibold hover:bg-sky-800 shadow-sm transition">
-        📄 Download E-Ticket (PDF)
+        Download E-Ticket (PDF)
       </a>
     </div>
   {% endif %}
@@ -139,7 +139,7 @@
 
 {% if b.status == 'confirmed' %}
 <div class="mt-6 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5">
-  <h2 class="font-bold text-emerald-950 text-base mb-2">✈️ What to Do on Your Travel Day</h2>
+  <h2 class="font-bold text-emerald-950 text-base mb-2">Travel Day Checklist</h2>
   <ul class="grid md:grid-cols-3 gap-4 text-xs text-emerald-900 mt-3">
     <li class="bg-white/80 rounded-xl p-3.5 border border-emerald-100">
       <div class="font-bold mb-1">1. Arrive Early</div>
@@ -210,7 +210,7 @@
     savedAssist.forEach(item => {
       const span = document.createElement('span');
       span.className = 'inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[11px] font-bold';
-      span.textContent = '♿ ' + item;
+      span.textContent = item;
       assistWrap.appendChild(span);
     });
     assistWrap.classList.remove('hidden');

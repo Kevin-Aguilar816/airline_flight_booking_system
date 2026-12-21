@@ -46,15 +46,15 @@
       <div class="mt-4 grid sm:grid-cols-3 gap-2.5 text-xs font-medium">
         <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
           <input type="checkbox" class="assist-cb rounded text-sky-700" value="Wheelchair Assistance">
-          <span>♿ Wheelchair</span>
+          <span>Wheelchair</span>
         </label>
         <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
           <input type="checkbox" class="assist-cb rounded text-sky-700" value="Priority Boarding (PWD/Senior)">
-          <span>🪪 PWD / Senior</span>
+          <span>PWD / Senior</span>
         </label>
         <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-slate-50">
           <input type="checkbox" class="assist-cb rounded text-sky-700" value="Visual / Hearing Assistance">
-          <span>👂 Visual / Hearing</span>
+          <span>Visual / Hearing</span>
         </label>
       </div>
     </details>
@@ -155,7 +155,7 @@
     });
   });
 
-  // Pre-submit review modal (uses textContent for safe rendering)
+  // Pre-submit review modal
   const form = document.getElementById('checkout-form');
   let confirmed = false;
   form.addEventListener('submit', (e) => {
