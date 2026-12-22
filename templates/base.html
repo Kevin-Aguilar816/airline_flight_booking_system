@@ -1,515 +1,89 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Flight In, Flight Out{% endblock %} · Flight In, Flight Out</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Flight In, Flight Out{% endblock %}</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
-  <style>
-    /* High-visibility keyboard focus ring */
-    :focus-visible {
-      outline: 3px solid #f59e0b !important;
-      outline-offset: 2px !important;
-    }
-    /* Easy Mode: larger text, bigger tap targets, higher contrast */
-    html.easy-mode { font-size: 118%; }
-    html.easy-mode body { background-color: #ffffff; color: #0f172a; line-height: 1.65; }
-    html.easy-mode button,
-    html.easy-mode input,
-    html.easy-mode select { min-height: 46px; }
-
-    /* Dyslexia-Friendly Mode */
-    html.dyslexia-mode body {
-      font-family: Verdana, Arial, sans-serif !important;
-      letter-spacing: 0.06em !important;
-      word-spacing: 0.16em !important;
-      line-height: 1.8 !important;
-    }
-
-    /* High-Contrast Dark Mode */
-    html.hc-mode body { background-color: #0b1120 !important; color: #f8fafc !important; }
-    html.hc-mode .bg-white,
-    html.hc-mode .bg-slate-50,
-    html.hc-mode .bg-slate-50\/80 { background-color: #1e293b !important; color: #f8fafc !important; border-color: #475569 !important; }
-    html.hc-mode .border-slate-100,
-    html.hc-mode .border-slate-200,
-    html.hc-mode .border-slate-300 { border-color: #475569 !important; }
-    html.hc-mode .hover\:bg-slate-100:hover,
-    html.hc-mode .hover\:bg-slate-50:hover { background-color: #334155 !important; }
-    html.hc-mode .text-slate-900,
-    html.hc-mode .text-slate-800,
-    html.hc-mode .text-slate-700 { color: #f8fafc !important; }
-    html.hc-mode .text-slate-600,
-    html.hc-mode .text-slate-500,
-    html.hc-mode .text-slate-400 { color: #cbd5e1 !important; }
-    html.hc-mode input,
-    html.hc-mode select { background-color: #0f172a !important; color: #ffffff !important; border-color: #64748b !important; }
-
-    /* Respect reduced-motion preference */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-    }
-
-    /* Print-friendly mode */
-    @media print {
-      header, footer, .no-print, #help-modal, #flash-bar { display: none !important; }
-      body { background: #ffffff !important; color: #000000 !important; }
-      main { padding: 0 !important; max-width: 100% !important; }
-    }
-  </style>
-  <script>
-    if (localStorage.getItem('easyMode') === '1') document.documentElement.classList.add('easy-mode');
-    if (localStorage.getItem('hcMode') === '1') document.documentElement.classList.add('hc-mode');
-    if (localStorage.getItem('dyslexiaMode') === '1') document.documentElement.classList.add('dyslexia-mode');
-  </script>
-  {% block head %}{% endblock %}
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-  <a href="#main-content"
-     class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-amber-400 focus:text-slate-900 focus:font-bold focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg">
-    Skip to main content
-  </a>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
-  {% set path = request.url.path %}
-  <header class="bg-sky-900 text-white sticky top-0 z-40 shadow-sm">
-    <nav aria-label="Main navigation" class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-6 min-w-0">
-        <a href="/" class="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2 whitespace-nowrap">
-          <span aria-hidden="true" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-400 text-slate-900 font-black text-sm">FI</span>
-          <span>Flight In, Flight Out</span>
+  <!-- Navbar -->
+  <header class="bg-[#0b3c5d] text-white shadow-md">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+
+        <!-- Brand Logo & Title -->
+        <a href="/" class="flex items-center gap-2 shrink-0 min-w-0">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#f4b942] text-slate-900 font-extrabold text-sm shrink-0">
+            FI
+          </span>
+          <span class="hidden sm:inline whitespace-nowrap font-bold text-base sm:text-lg tracking-tight">
+            Flight In, Flight Out
+          </span>
         </a>
 
-        <!-- Desktop links -->
-        <div class="hidden md:flex items-center gap-1 text-sm">
-          <a href="/" data-en="Search" data-fil="Maghanap" {{ 'aria-current="page"'|safe if path in ['/', '/search'] }}
-             class="px-3 py-1.5 rounded-lg whitespace-nowrap transition {{ 'bg-sky-800 text-white font-semibold' if path in ['/', '/search'] else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Search</a>
-          <a href="/find" data-en="Find Flight" data-fil="Hanapin" {{ 'aria-current="page"'|safe if path == '/find' }}
-             class="px-3 py-1.5 rounded-lg whitespace-nowrap transition {{ 'bg-sky-800 text-white font-semibold' if path == '/find' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">Find Flight</a>
-          {% if user %}
-            <a href="/bookings" data-en="My Bookings" data-fil="Bookings Ko" {{ 'aria-current="page"'|safe if path.startswith('/bookings') }}
-               class="px-3 py-1.5 rounded-lg whitespace-nowrap transition {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/bookings') else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Bookings</a>
-            <a href="/requests" data-en="My Requests" data-fil="Requests Ko" {{ 'aria-current="page"'|safe if path == '/requests' }}
-               class="px-3 py-1.5 rounded-lg whitespace-nowrap transition {{ 'bg-sky-800 text-white font-semibold' if path == '/requests' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">My Requests</a>
-          {% endif %}
-          {% if user and user.is_admin %}
-            <div class="relative group">
-              <button type="button" aria-haspopup="true"
-                      class="px-3 py-1.5 rounded-lg whitespace-nowrap transition flex items-center gap-1 {{ 'bg-sky-800 text-white font-semibold' if path.startswith('/desk') or path == '/admin' else 'text-sky-100 hover:bg-sky-800/60 hover:text-white' }}">
-                <span>Admin</span>
-                <span aria-hidden="true" class="text-xs opacity-75">▾</span>
-              </button>
-              <div class="hidden group-hover:block group-focus-within:block absolute left-0 top-full pt-1 w-48 z-50">
-                <div class="bg-white text-slate-800 rounded-xl shadow-lg border border-slate-100 py-1.5 text-sm">
-                  <a href="/desk" class="block px-4 py-2 hover:bg-slate-50 {{ 'font-semibold text-sky-700' if path == '/desk' }}">Booking Desk</a>
-                  <a href="/desk/scan" class="block px-4 py-2 hover:bg-slate-50 {{ 'font-semibold text-sky-700' if path == '/desk/scan' }}">Gate Boarding Scanner</a>
-                  <a href="/admin" class="block px-4 py-2 hover:bg-slate-50 {{ 'font-semibold text-sky-700' if path == '/admin' }}">Analytics Dashboard</a>
-                </div>
-              </div>
+        <!-- Right Side Controls -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+
+          <!-- Desktop-only Menu Dropdown (nakatago sa mobile para walang overlap) -->
+          <div class="relative hidden md:block">
+            <button
+              type="button"
+              onclick="document.getElementById('desktop-menu').classList.toggle('hidden')"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-white/25 text-sm font-medium hover:bg-white/10 whitespace-nowrap"
+            >
+              Menu ▾
+            </button>
+            <div
+              id="desktop-menu"
+              class="hidden absolute right-0 mt-2 w-48 rounded-md bg-white text-slate-800 shadow-lg py-1 z-50"
+            >
+              <a href="/" class="block px-4 py-2 text-sm hover:bg-slate-100">Search Flights</a>
+              <a href="/find" class="block px-4 py-2 text-sm hover:bg-slate-100">Find Booking (BST)</a>
+              <a href="/bookings" class="block px-4 py-2 text-sm hover:bg-slate-100">My Bookings</a>
             </div>
-          {% endif %}
+          </div>
+
+          <!-- Auth Buttons -->
+          <a href="/login" class="whitespace-nowrap px-2.5 py-1.5 text-sm font-medium hover:text-[#f4b942]">
+            Log in
+          </a>
+          <a href="/register" class="whitespace-nowrap px-3.5 py-1.5 rounded-md bg-[#f4b942] text-slate-900 font-semibold text-sm hover:bg-[#e5a930]">
+            Register
+          </a>
+
+          <!-- Mobile-only Hamburger Button -->
+          <button
+            type="button"
+            onclick="document.getElementById('mobile-menu').classList.toggle('hidden')"
+            class="md:hidden inline-flex items-center justify-center p-2 rounded-md hover:bg-white/10 focus:outline-none shrink-0"
+            aria-label="Toggle menu"
+          >
+            <span class="text-xl leading-none">≡</span>
+          </button>
         </div>
       </div>
 
-      <!-- Compact Settings Menu + Account -->
-      <div class="flex items-center gap-2 text-sm">
-        <div class="relative">
-          <button id="settings-menu-btn" type="button" onclick="toggleSettingsMenu()"
-                  aria-expanded="false" aria-controls="settings-menu"
-                  aria-label="Display, language, currency, and accessibility settings"
-                  class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-semibold text-sky-100 transition whitespace-nowrap">
-            Menu ▾
-          </button>
-          <div id="settings-menu" class="hidden absolute right-0 top-full mt-2 w-60 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 p-2 z-50 space-y-1 text-xs">
-            <div class="grid grid-cols-2 gap-1.5 pb-2 mb-1 border-b border-slate-100">
-              <button id="lang-btn" type="button" onclick="toggleLang()" aria-label="Switch language between English and Filipino"
-                      class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold transition whitespace-nowrap">
-                EN | FIL
-              </button>
-              <button id="currency-btn" type="button" onclick="toggleCurrency()" aria-label="Switch currency between Philippine Peso and US Dollar"
-                      class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold transition whitespace-nowrap">
-                ₱ PHP
-              </button>
-            </div>
-            <button id="read-btn" type="button" onclick="toggleReadAloud()"
-                    class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold flex items-center justify-between">
-              <span><span aria-hidden="true" class="inline-block w-4 text-center mr-1">▸</span>Read Aloud</span><span id="read-state" class="text-slate-400">OFF</span>
-            </button>
-            <button id="easy-mode-btn" type="button" onclick="toggleEasyMode()"
-                    class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold flex items-center justify-between">
-              <span><span aria-hidden="true" class="inline-block w-4 text-center mr-1 font-bold">A+</span>Large Text</span><span id="easy-state" class="text-slate-400">OFF</span>
-            </button>
-            <button id="hc-mode-btn" type="button" onclick="toggleHcMode()"
-                    class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold flex items-center justify-between">
-              <span><span aria-hidden="true" class="inline-block w-4 text-center mr-1">◐</span>Dark Contrast</span><span id="hc-state" class="text-slate-400">OFF</span>
-            </button>
-            <button id="dys-mode-btn" type="button" onclick="toggleDyslexiaMode()"
-                    class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold flex items-center justify-between">
-              <span><span aria-hidden="true" class="inline-block w-4 text-center mr-1 font-bold">Aa</span>Dyslexia Spacing</span><span id="dys-state" class="text-slate-400">OFF</span>
-            </button>
-          </div>
-        </div>
-
-        {% if user %}
-          <span class="hidden xl:inline-flex items-center gap-1.5 bg-sky-800/70 px-3 py-1 rounded-full text-xs text-sky-100 whitespace-nowrap">
-            <span aria-hidden="true" class="w-2 h-2 rounded-full {{ 'bg-amber-400' if user.is_admin else 'bg-emerald-400' }}"></span>
-            {{ user.name }}
-          </span>
-          <a class="px-2.5 py-1.5 rounded-lg border border-sky-700 hover:bg-sky-800 text-xs font-medium whitespace-nowrap" href="/logout" data-en="Log out" data-fil="Logout">Log out</a>
-        {% else %}
-          <a class="px-2.5 py-1.5 rounded-lg text-sky-100 hover:bg-sky-800 font-medium whitespace-nowrap" href="/login" data-en="Log in" data-fil="Login">Log in</a>
-          <a class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold whitespace-nowrap" href="/register" data-en="Register" data-fil="Register">Register</a>
-        {% endif %}
-        <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Toggle navigation menu"
-                onclick="const m=document.getElementById('mobile-nav'); const isHidden=m.classList.toggle('hidden'); this.setAttribute('aria-expanded', String(!isHidden))"
-                class="md:hidden px-2 py-1 rounded-lg hover:bg-sky-800 text-xl leading-none">≡</button>
+      <!-- Mobile Dropdown Menu -->
+      <div id="mobile-menu" class="hidden md:hidden pb-3 pt-2 border-t border-white/15 space-y-1">
+        <a href="/" class="block px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10">Search Flights</a>
+        <a href="/find" class="block px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10">Find Booking (BST)</a>
+        <a href="/bookings" class="block px-3 py-2 rounded-md text-sm font-medium hover:bg-white/10">My Bookings</a>
       </div>
     </nav>
-
-    <!-- Mobile dropdown -->
-    <div id="mobile-nav" class="hidden md:hidden bg-sky-950 border-t border-sky-800 px-4 py-3 space-y-1 text-sm">
-      <a href="/" data-en="Search" data-fil="Maghanap" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Search</a>
-      <a href="/find" data-en="Find Flight" data-fil="Hanapin" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Find Flight</a>
-      {% if user %}
-        <a href="/bookings" data-en="My Bookings" data-fil="Bookings Ko" class="block px-3 py-2 rounded-lg hover:bg-sky-800">My Bookings</a>
-        <a href="/requests" data-en="My Requests" data-fil="Requests Ko" class="block px-3 py-2 rounded-lg hover:bg-sky-800">My Requests</a>
-      {% endif %}
-      {% if user and user.is_admin %}
-        <div class="pt-2 mt-2 border-t border-sky-800 text-xs uppercase text-sky-400 px-3">Admin</div>
-        <a href="/desk" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Booking Desk</a>
-        <a href="/desk/scan" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Gate Boarding Scanner</a>
-        <a href="/admin" class="block px-3 py-2 rounded-lg hover:bg-sky-800">Analytics Dashboard</a>
-      {% endif %}
-    </div>
   </header>
 
-  <main id="main-content" tabindex="-1" class="max-w-6xl mx-auto w-full px-4 py-8 flex-1 outline-none">
-    {% if flash %}
-      <div id="flash-bar" role="status" aria-live="polite"
-           class="mb-6 rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3 shadow-sm
-           {{ 'bg-emerald-50 text-emerald-900 border border-emerald-200' if flash.ok else 'bg-rose-50 text-rose-900 border border-rose-200' }}">
-        <div class="flex items-center gap-2">
-          <span aria-hidden="true" class="font-bold">{{ '✓' if flash.ok else '!' }}</span>
-          <span>{{ flash.text }}</span>
-        </div>
-        <button type="button" onclick="document.getElementById('flash-bar').remove()"
-                class="text-lg leading-none opacity-60 hover:opacity-100 px-1" aria-label="Dismiss notification">&times;</button>
-      </div>
-    {% endif %}
+  <!-- Main Page Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="text-center text-xs text-slate-400 py-6 border-t border-slate-200/70">
-    Flight In, Flight Out · sandbox payments only — no real charges ·
-    <a href="/docs" class="underline hover:text-slate-600">API</a>
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-xs text-center py-4">
+    <p>&copy; 2026 Flight In, Flight Out. All rights reserved.</p>
   </footer>
 
-  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-
-  <!-- Floating Help Button -->
-  <button type="button" onclick="openHelpModal()" aria-haspopup="dialog" aria-controls="help-modal"
-          class="no-print fixed bottom-5 right-5 z-40 bg-sky-700 hover:bg-sky-800 text-white font-semibold text-sm px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 transition">
-    <span aria-hidden="true" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-900 font-black text-xs">?</span>
-    <span data-en="Help" data-fil="Tulong">Help</span>
-  </button>
-
-  <!-- Beginner Help Modal -->
-  <div id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title"
-       class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
-       onclick="if (event.target === this) closeHelpModal()">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 id="help-modal-title" class="text-base font-bold text-slate-900" data-en="Quick Guide" data-fil="Mabilis na Gabay">Quick Guide</h2>
-        <button type="button" onclick="closeHelpModal()" aria-label="Close help guide"
-                class="text-slate-400 hover:text-slate-700 text-2xl leading-none px-1">&times;</button>
-      </div>
-      <div class="space-y-3 text-sm text-slate-600">
-        <div class="bg-sky-50 border border-sky-100 rounded-xl p-3 text-xs text-sky-950"
-             data-en="Nothing is charged until you finish payment. You can go back anytime."
-             data-fil="Walang bayad hangga't hindi tapos ang payment page. Pwede kang bumalik anumang oras.">
-          Nothing is charged until you finish payment. You can go back anytime.
-        </div>
-        <ul class="space-y-2 text-xs leading-relaxed">
-          <li data-en="Direct: One plane straight there — easiest option."
-              data-fil="Direct: Isang eroplano lang diretso — pinakamadali.">
-            Direct: One plane straight there — easiest option.
-          </li>
-          <li data-en="1-Stop / Layover: Transfer between planes. Check the Low / Medium / High badge."
-              data-fil="1-Stop / Layover: Lipat ng eroplano. Tingnan ang Low / Medium / High badge.">
-            1-Stop / Layover: Transfer between planes. Check the Low / Medium / High badge.
-          </li>
-          <li data-en="10-Min Hold: Tapped seats stay reserved for 10 minutes while you check out."
-              data-fil="10-Min Hold: Naka-reserve ang upuan ng 10 minuto habang nagbabayad.">
-            10-Min Hold: Tapped seats stay reserved for 10 minutes while you check out.
-          </li>
-          <li data-en="Baggage: Small carry-on is free. Add +15 / +20 / +30 kg only for large suitcases."
-              data-fil="Bagahe: Libre ang maliit na carry-on. Magdagdag lang kung may malaking maleta.">
-            Baggage: Small carry-on is free. Add +15 / +20 / +30 kg only for large suitcases.
-          </li>
-        </ul>
-      </div>
-      <div class="pt-1 flex justify-end">
-        <button id="help-close-btn" type="button" onclick="closeHelpModal()"
-                data-en="Got it" data-fil="Sige"
-                class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">
-          Got it
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    function announce(msg) {
-      const el = document.getElementById('sr-announcer');
-      if (el) { el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 50); }
-    }
-
-    function openHelpModal() {
-      document.getElementById('help-modal').classList.remove('hidden');
-      document.getElementById('help-close-btn')?.focus();
-    }
-    function closeHelpModal() {
-      document.getElementById('help-modal').classList.add('hidden');
-    }
-
-    function toggleSettingsMenu() {
-      const m = document.getElementById('settings-menu');
-      const btn = document.getElementById('settings-menu-btn');
-      const isHidden = m.classList.toggle('hidden');
-      btn.setAttribute('aria-expanded', String(!isHidden));
-    }
-    document.addEventListener('click', (e) => {
-      const menu = document.getElementById('settings-menu');
-      const btn = document.getElementById('settings-menu-btn');
-      if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
-        menu.classList.add('hidden');
-        btn.setAttribute('aria-expanded', 'false');
-      }
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeHelpModal();
-        const menu = document.getElementById('settings-menu');
-        const btn = document.getElementById('settings-menu-btn');
-        if (menu) menu.classList.add('hidden');
-        if (btn) btn.setAttribute('aria-expanded', 'false');
-      }
-    });
-
-    function syncA11yStates() {
-      const setBadge = (id, on) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.textContent = on ? 'ON' : 'OFF';
-        el.className = on ? 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold' : 'text-slate-400';
-      };
-      setBadge('easy-state', document.documentElement.classList.contains('easy-mode'));
-      setBadge('hc-state', document.documentElement.classList.contains('hc-mode'));
-      setBadge('dys-state', document.documentElement.classList.contains('dyslexia-mode'));
-    }
-
-    function toggleEasyMode() {
-      const on = document.documentElement.classList.toggle('easy-mode');
-      localStorage.setItem('easyMode', on ? '1' : '0');
-      syncA11yStates();
-      announce(on ? 'Large text mode enabled.' : 'Large text mode disabled.');
-    }
-    function toggleHcMode() {
-      const on = document.documentElement.classList.toggle('hc-mode');
-      localStorage.setItem('hcMode', on ? '1' : '0');
-      syncA11yStates();
-      announce(on ? 'High-contrast dark mode enabled.' : 'High-contrast dark mode disabled.');
-    }
-    function toggleDyslexiaMode() {
-      const on = document.documentElement.classList.toggle('dyslexia-mode');
-      localStorage.setItem('dyslexiaMode', on ? '1' : '0');
-      syncA11yStates();
-      announce(on ? 'Dyslexia-friendly spacing enabled.' : 'Dyslexia-friendly spacing disabled.');
-    }
-
-    function toggleReadAloud() {
-      const stateEl = document.getElementById('read-state');
-      if (!('speechSynthesis' in window)) {
-        alert('Voice reading is not supported in this browser.');
-        return;
-      }
-      if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-        if (stateEl) { stateEl.textContent = 'OFF'; stateEl.className = 'text-slate-400'; }
-        return;
-      }
-      const main = document.querySelector('main');
-      if (!main) return;
-      const parts = [];
-      main.querySelectorAll('h1, h2, p, li').forEach(el => {
-        if (el.offsetParent === null) return;
-        const txt = el.innerText.trim().replace(/\s+/g, ' ');
-        if (txt.length > 3 && txt.length < 220) parts.push(txt);
-      });
-      const utterance = new SpeechSynthesisUtterance(parts.slice(0, 10).join('. '));
-      utterance.rate = 0.95;
-      utterance.onend = utterance.onerror = () => {
-        if (stateEl) { stateEl.textContent = 'OFF'; stateEl.className = 'text-slate-400'; }
-      };
-      if (stateEl) { stateEl.textContent = 'STOP'; stateEl.className = 'px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold'; }
-      window.speechSynthesis.speak(utterance);
-    }
-
-    // Currency Switcher (PHP <-> USD at ~56 PHP per USD)
-    const PHP_PER_USD = 56;
-    const origPriceMap = new WeakMap();
-
-    function applyCurrency() {
-      const cur = localStorage.getItem('appCurrency') || 'PHP';
-      const walker = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
-      let node;
-      while ((node = walker.nextNode())) {
-        if (!node.parentElement || node.parentElement.closest('script, style, #live-total')) continue;
-        if (node.nodeValue.includes('₱') && !origPriceMap.has(node)) {
-          origPriceMap.set(node, node.nodeValue);
-        }
-        if (origPriceMap.has(node)) {
-          const orig = origPriceMap.get(node);
-          node.nodeValue = cur === 'USD'
-            ? orig.replace(/₱([\d,]+)/g, (_, num) => {
-                const php = Number(num.replace(/,/g, ''));
-                return '$' + Math.round(php / PHP_PER_USD).toLocaleString();
-              })
-            : orig;
-        }
-      }
-      const btn = document.getElementById('currency-btn');
-      if (btn) {
-        btn.textContent = cur === 'USD' ? '$ USD' : '₱ PHP';
-        btn.className = cur === 'USD'
-          ? 'px-2 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold transition whitespace-nowrap'
-          : 'px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold transition whitespace-nowrap';
-      }
-      window.dispatchEvent(new CustomEvent('currencyChanged', { detail: cur }));
-    }
-
-    function toggleCurrency() {
-      const next = (localStorage.getItem('appCurrency') || 'PHP') === 'PHP' ? 'USD' : 'PHP';
-      localStorage.setItem('appCurrency', next);
-      applyCurrency();
-      announce(next === 'USD' ? 'Prices switched to US Dollars.' : 'Prices switched to Philippine Pesos.');
-    }
-
-    // Site-wide English -> Filipino dictionary
-    const FIL_DICT = {
-      "1. Select Seats": "1. Pumili ng Upuan",
-      "✓ 1. Seats Held": "✓ 1. Naka-hold ang Upuan",
-      "✓ 1. Seats": "✓ 1. Upuan",
-      "2. Passengers & Bags": "2. Pasahero at Bagahe",
-      "2. Details": "2. Detalye",
-      "✓ 2. Details": "✓ 2. Detalye",
-      "3. Payment": "3. Bayad",
-      "✓ 3. Payment": "✓ 3. Bayad",
-      "4. E-Ticket": "4. E-Ticket",
-      "4. Ticket": "4. Ticket",
-      "✓ 4. E-Ticket": "✓ 4. E-Ticket",
-      "Pick seats together:": "Pumili ng magkatabing upuan:",
-      "Auto-Pick Seats": "Auto-Pick ng Upuan",
-      "Your Selected Seats": "Mga Pinili Mong Upuan",
-      "Continue to Passenger Details →": "Magpatuloy sa Detalye →",
-      "Available": "Bakante",
-      "On Hold": "Naka-hold",
-      "Booked": "Nakuha na",
-      "Your Seat": "Upuan Mo",
-      "Held": "Naka-hold",
-      "Taken": "May Nakaupo",
-      "Extra Legroom": "Malawak na Espasyo",
-      "Ask the booking desk (priority queue)": "Mag-request sa Booking Desk (Priority Queue)",
-      "Send request": "Ipadala ang Request",
-      "Waitlist (first in, first out)": "Waitlist (Unahan sa Pila)",
-      "Join waitlist": "Sumali sa Waitlist",
-      "← Previous Day": "← Nakaraang Araw",
-      "Next Day →": "Susunod na Araw →",
-      "Cheapest": "Pinakamura",
-      "Fastest": "Pinakamabilis",
-      "Safest": "Pinakaligtas",
-      "Fewest stops": "Pinakakaunting Stop",
-      "Buy Now": "Bumili Ngayon",
-      "Wait to Book": "Maghintay Muna",
-      "Passengers": "Mga Pasahero",
-      "Passenger details & baggage": "Detalye at Bagahe",
-      "Checked baggage": "Checked Baggage",
-      "Split payment & promo": "Hati-hating Bayad at Promo",
-      "Number of payers": "Bilang ng magbabayad",
-      "Generate payment links": "Gumawa ng Payment Links",
-      "Subtotal": "Kabuuang Halaga",
-      "Payments": "Mga Bayad",
-      "Total": "Kabuuan",
-      "Pay Now →": "Magbayad Ngayon →",
-      "Copy Link": "Kopyahin ang Link",
-      "Copy Message": "Kopyahin ang Mensahe",
-      "Copy Ref": "Kopyahin ang Ref",
-      "Download E-Ticket (PDF)": "I-download ang E-Ticket (PDF)",
-      "Print Boarding Pass": "I-print ang Boarding Pass",
-      "Need to cancel this trip?": "Kailangan bang i-cancel ang biyaheng ito?",
-      "Cancel Booking & Request Refund": "I-cancel ang Booking at Mag-refund",
-      "Travel Day Checklist": "Checklist sa Araw ng Biyahe",
-      "1. Arrive Early": "1. Dumating nang Maaga",
-      "2. Bring a Valid ID": "2. Magdala ng Valid ID",
-      "3. Show Your E-Ticket": "3. Ipakita ang E-Ticket",
-      "My Bookings": "Bookings Ko",
-      "+ Book a new flight": "+ Mag-book ng Bagong Flight",
-      "All": "Lahat",
-      "Confirmed": "Kumpirmado",
-      "Pending": "Naghihintay",
-      "Cancelled": "Kanselado",
-      "Complete Payment →": "Tapusin ang Bayad →",
-      "Find a Flight": "Hanapin ang Flight",
-      "Select Seats →": "Pumili ng Upuan →",
-      "Welcome back": "Maligayang pagbabalik",
-      "Create your account": "Gumawa ng account",
-      "Quick Demo Sign-In": "Mabilisang Demo Login",
-      "Traveler Demo": "Demo Pasahero",
-      "Admin Demo": "Demo Admin"
-    };
-
-    const origTextMap = new WeakMap();
-
-    function applyLang() {
-      const lang = localStorage.getItem('appLang') || 'en';
-      document.documentElement.lang = lang === 'fil' ? 'tl' : 'en';
-      document.querySelectorAll('[data-en][data-fil]').forEach(el => {
-        el.textContent = lang === 'fil' ? el.dataset.fil : el.dataset.en;
-      });
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      let node;
-      while ((node = walker.nextNode())) {
-        if (!node.parentElement || node.parentElement.closest('script, style, [data-en][data-fil]')) continue;
-        if (!origTextMap.has(node)) origTextMap.set(node, node.nodeValue);
-        const orig = origTextMap.get(node);
-        const trimmed = orig.trim();
-        if (FIL_DICT[trimmed]) {
-          node.nodeValue = lang === 'fil' ? orig.replace(trimmed, FIL_DICT[trimmed]) : orig;
-        }
-      }
-      const btn = document.getElementById('lang-btn');
-      if (btn) {
-        btn.textContent = lang === 'fil' ? 'FIL ✓' : 'EN | FIL';
-        btn.className = lang === 'fil'
-          ? 'px-2 py-1.5 rounded-lg bg-emerald-400 text-slate-900 font-bold transition whitespace-nowrap'
-          : 'px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold transition whitespace-nowrap';
-      }
-    }
-
-    function toggleLang() {
-      const next = (localStorage.getItem('appLang') || 'en') === 'en' ? 'fil' : 'en';
-      localStorage.setItem('appLang', next);
-      applyLang();
-      announce(next === 'fil' ? 'Filipino language enabled.' : 'English language enabled.');
-    }
-
-    syncA11yStates();
-    applyLang();
-    applyCurrency();
-    document.body.addEventListener('htmx:afterSwap', () => {
-      applyLang();
-      applyCurrency();
-    });
-  </script>
 </body>
 </html>
